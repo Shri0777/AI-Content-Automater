@@ -35,9 +35,11 @@ export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 let accessToken: string | null = null;
-let refreshing: Promise<LoginResult | null> | null = null;
+let refreshing: Promise<RefreshResult | null> | null = null;
 
 export type LoginResult = { access: string; user: User };
+/** /auth/refresh/ answers with a new access token only, not the user. */
+export type RefreshResult = { access: string };
 
 export class ApiError extends Error {
   status: number;
@@ -57,7 +59,7 @@ export function setAccessToken(token: string | null) {
 }
 
 /** Ask for a new access token with the refresh cookie; null if logged out. */
-export function refreshSession(): Promise<LoginResult | null> {
+export function refreshSession(): Promise<RefreshResult | null> {
   if (refreshing === null) {
     refreshing = fetch(`${API_URL}/auth/refresh/`, {
       method: "POST",
@@ -71,7 +73,7 @@ export function refreshSession(): Promise<LoginResult | null> {
           setAccessToken(null);
           return null;
         }
-        const result = (await response.json()) as LoginResult;
+        const result = (await response.json()) as RefreshResult;
         setAccessToken(result.access);
         return result;
       })

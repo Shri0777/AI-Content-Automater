@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
-import { Button, ErrorNote, Field, fieldErrors } from "@/components/ui";
+import { DrawnCheck } from "@/components/Icon";
+import { ArrowLink, Button, ButtonLink, ErrorNote, Field, fieldErrors } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function RecoverPage() {
@@ -33,14 +33,17 @@ export default function RecoverPage() {
   if (codesLeft !== null) {
     return (
       <>
-        <h1 className="text-headline text-ink">Password changed</h1>
+        <span className="pop flex size-14 items-center justify-center bg-ok/10 text-ok">
+          <DrawnCheck className="size-7" />
+        </span>
+        <h1 className="mt-6 text-headline text-ink">Password changed</h1>
         <p className="mt-4 text-lg">
           You were signed out on every device. You have {codesLeft} recovery code
           {codesLeft === 1 ? "" : "s"} left; make new ones in Settings if that is getting low.
         </p>
-        <Link href="/login" className="mt-8 inline-flex bg-signal px-6 py-3 text-paper hover:bg-ink">
+        <ButtonLink href="/login" trailing="arrowRight" className="mt-8">
           Sign in
-        </Link>
+        </ButtonLink>
       </>
     );
   }
@@ -59,16 +62,17 @@ export default function RecoverPage() {
           autoComplete="new-password"
           minLength={8}
           required
+          revealable
           errors={fieldErrors(error, "new_password")}
         />
         <ErrorNote error={error} />
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy} trailing="arrowRight">
           Reset password
         </Button>
       </form>
-      <Link href="/login" className="mt-8 inline-block underline-offset-4 hover:underline">
-        Back to sign in
-      </Link>
+      <div className="mt-8 border-t border-ink/10 pt-6">
+        <ArrowLink href="/login">Back to sign in</ArrowLink>
+      </div>
     </>
   );
 }

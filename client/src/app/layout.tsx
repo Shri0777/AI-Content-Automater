@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
 
+import { FeedbackProvider } from "@/components/Feedback";
 import { SessionProvider } from "@/lib/session";
 
 import "./globals.css";
@@ -17,11 +18,17 @@ export const metadata: Metadata = {
     "Finds the news on your topics, makes a poster with your own AI models, checks it, and posts it on schedule.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#1825aa",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${interTight.variable} h-full`}>
       <body className="min-h-full bg-paper text-body">
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <FeedbackProvider>{children}</FeedbackProvider>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -2,8 +2,11 @@
 
 /*
  * Design tokens (design/frontend-theme.md). One blue in three strengths on
- * paper and mist, hairline rules, square corners. Contrast on white:
- * ink 11.2:1, body 6.3:1, white on signal 6.3:1.
+ * paper and mist, hairline rules, square controls. Contrast on white:
+ * ink 11.2:1, body 6.3:1, white on signal 6.3:1, white on night 17:1.
+ *
+ * Depth is kept for things that float above the page (menus, dialogs,
+ * toasts, the hero's preview card); everything else stays flat.
  */
 @theme {
   --color-ink: #1825aa;
@@ -11,6 +14,8 @@
   --color-body: #3856c7;
   --color-mist: #e0e1e8;
   --color-paper: #ffffff;
+  --color-night: #0e1634;
+  --color-wash: #f5f6fb;
   --color-danger: #c8102e;
   --color-ok: #0a7a3e;
   --color-caution: #8a5a00;
@@ -20,14 +25,19 @@
   --text-display: 4.5rem;
   --text-display--line-height: 0.9;
   --text-display--letter-spacing: -0.05em;
-  --text-headline: 3rem;
+  --text-headline: clamp(2.25rem, 4.5vw, 3rem);
   --text-headline--line-height: 0.95;
   --text-headline--letter-spacing: -0.045em;
   --text-title: 1.5rem;
   --text-title--line-height: 1.1;
   --text-title--letter-spacing: -0.03em;
 
+  --shadow-lift: 0 1px 2px rgb(24 37 170 / 0.06), 0 18px 40px -18px rgb(24 37 170 / 0.35);
+  --shadow-float: 0 2px 6px rgb(14 22 52 / 0.12), 0 32px 64px -24px rgb(14 22 52 / 0.55);
+
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 html {
@@ -46,14 +56,49 @@ body {
   outline-offset: 3px;
 }
 
+/* On ink and night surfaces the blue ring would vanish, so it turns white. */
+.surface-dark :focus-visible {
+  outline-color: var(--color-paper);
+}
+
 ::selection {
   background: var(--color-signal);
   color: var(--color-paper);
 }
 
+/* Component classes sit in a layer so Tailwind utilities can override them. */
+@layer components {
+/* ------------------------------------------------------------------ */
+/* Textures                                                            */
+/* ------------------------------------------------------------------ */
+
 /*
- * The one orchestrated moment: on first load, display lines rise into place
- * one after another. Elements opt in with .rise and a --delay.
+ * A still version of the hero's dither, for places where a live canvas would
+ * be wasteful: the app's sidebar foot, the closing band, the press preview.
+ */
+.dither-still {
+  background-color: var(--color-ink);
+  background-image:
+    radial-gradient(circle at 25% 25%, rgb(255 255 255 / 0.55) 1.5px, transparent 1.6px),
+    radial-gradient(circle at 75% 75%, rgb(124 139 224 / 0.6) 1.5px, transparent 1.6px);
+  background-size: 8px 8px;
+}
+
+/* A stepped edge, like the staircase top of the reference theme's footer. */
+.stair-top {
+  clip-path: polygon(
+    0 48px, 12% 48px, 12% 32px, 24% 32px, 24% 16px, 36% 16px, 36% 0,
+    100% 0, 100% 100%, 0 100%
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The landing page's orchestrated moment: on first load, display lines rise
+ * into place one after another. Elements opt in with .rise and a --delay.
  */
 @keyframes rise {
   from {
@@ -71,7 +116,7 @@ body {
   animation-delay: var(--delay, 0ms);
 }
 
-/* The pipeline track fills to show progress as a post moves through stages. */
+/* A bar fills from the left: pipeline stages, limit meters, score bars. */
 @keyframes fill {
   from {
     transform: scaleX(0);
@@ -84,16 +129,357 @@ body {
 .fill {
   transform-origin: left center;
   animation: fill 0.6s var(--ease-out-quart) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.fill-slow {
+  transform-origin: left center;
+  animation: fill 1.1s var(--ease-out-expo) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Each app screen settles in when you open it. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-in {
+  animation: page-in 0.45s var(--ease-out-quart) both;
+}
+
+/* Lists arrive one row after another, so the eye can follow them in. */
+.stagger > * {
+  animation: page-in 0.5s var(--ease-out-quart) both;
+  animation-delay: calc(var(--i, 8) * 45ms + 60ms);
+}
+.stagger > :nth-child(1) { --i: 0; }
+.stagger > :nth-child(2) { --i: 1; }
+.stagger > :nth-child(3) { --i: 2; }
+.stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; }
+.stagger > :nth-child(6) { --i: 5; }
+.stagger > :nth-child(7) { --i: 6; }
+.stagger > :nth-child(8) { --i: 7; }
+
+/* Loading placeholders: a soft light passes across them. */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.skeleton {
+  background-color: var(--color-mist);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.65) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Something is working right now: a dot with a ring that keeps spreading. */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+@keyframes ring-out {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.live-dot[data-live="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: ring-out 1.6s var(--ease-out-quart) infinite;
+}
+
+/* A count changed: it pops once so you notice. */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pop {
+  animation: pop 0.4s var(--ease-spring) both;
+}
+
+/* A tick that draws itself when something is done or saved. */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.draw path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: draw 0.45s var(--ease-out-quart) 0.1s forwards;
+}
+
+/* The current pipeline stage: a light moves along its bar. */
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
+  animation: sweep 1.3s var(--ease-out-quart) infinite;
+}
+
+/* Floating layers: toasts slide up, dialogs and menus grow out of place. */
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.float-in {
+  animation: float-in 0.32s var(--ease-out-expo) both;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.drop-in {
+  animation: drop-in 0.28s var(--ease-out-expo) both;
+}
+
+dialog[open] {
+  animation: float-in 0.3s var(--ease-out-expo) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog[open]::backdrop {
+  background: rgb(14 22 52 / 0.55);
+  backdrop-filter: blur(2px);
+  animation: fade 0.3s ease both;
+}
+
+/* An image fades in from a soft blur when it has loaded. */
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+.develop {
+  animation: develop 0.6s var(--ease-out-quart) both;
+}
+
+/* Error and saved notes slide in from the side they are anchored to. */
+@keyframes nudge-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nudge-in {
+  animation: nudge-in 0.3s var(--ease-out-quart) both;
+}
+
+/*
+ * Scroll reveals on the landing page (components/Reveal.tsx). Only sections
+ * that start below the fold are hidden, and only when motion is allowed, so
+ * nothing is ever invisible for someone who cannot run the script.
+ */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.8s var(--ease-out-quart),
+    transform 0.9s var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/*
+ * The production line under "How a post is made": the line draws across and
+ * each stage marker lights up as the line reaches it.
+ */
+.line-track {
+  transform-origin: left center;
+}
+
+[data-reveal="hidden"] .line-track {
+  transform: scaleX(0);
+}
+
+[data-reveal="shown"] .line-track {
+  animation: fill 1.6s var(--ease-out-quart) 0.2s both;
+}
+
+[data-reveal="shown"] .line-stop {
+  animation: pop 0.45s var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 280ms + 250ms);
+}
+
+/*
+ * The press: a poster prints row by row, the way the pipeline makes it.
+ * Used by the hero preview and while a post is being made in the app.
+ */
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes print-head {
+  from {
+    top: 0%;
+  }
+  to {
+    top: 100%;
+  }
+}
+
+.press-print {
+  animation: print var(--press-duration, 2.4s) steps(12, end) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.press-head {
+  animation: print-head var(--press-duration, 2.4s) steps(12, end) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.press-scan {
+  animation: print-head 2.4s steps(12, end) infinite;
+}
+
+/* Slides slide in from the side you moved towards. */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 18px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.slide-in {
+  animation: slide-in 0.35s var(--ease-out-quart) both;
+}
+
+/* Arrows in links and buttons lean forward on hover. */
+.lean {
+  transition: transform 0.25s var(--ease-out-quart);
+}
+
+.group:hover .lean,
+.group:focus-visible .lean {
+  transform: translateX(3px);
+}
+
+.group:hover .lean-up,
+.group:focus-visible .lean-up {
+  transform: translate(2px, -2px);
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .fill {
-    animation: none;
+  /*
+   * Animations end at once on their final frame (so nothing is left hidden
+   * or half-drawn), loops stop, and transitions are instant.
+   */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 
-  * {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+  .rise,
+  .fill,
+  .live-dot[data-live="true"]::after,
+  .sweep::after,
+  .skeleton {
+    animation: none !important;
   }
 }

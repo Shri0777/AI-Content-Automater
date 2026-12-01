@@ -10,6 +10,8 @@
 
 import { useState } from "react";
 
+import { useConfirm, useToast } from "@/components/Feedback";
+import { DrawnCheck, Icon } from "@/components/Icon";
 import { Button, ErrorNote, Field, fieldErrors } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Platform } from "@/lib/types";
@@ -65,8 +67,11 @@ function CallbackAddress({ url }: { url: string }) {
     <div className="flex flex-col gap-2">
       <span className="text-sm">Callback address</span>
       <div className="flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 break-all bg-mist px-3 py-2.5 text-sm text-ink">{url}</code>
-        <Button type="button" variant="secondary" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
+        <code className="min-w-0 flex-1 break-all border border-ink/10 bg-wash px-3 py-2.5 text-sm text-ink">{url}</code>
+        <Button type="button" variant="secondary" onClick={copy} icon={copied ? undefined : "copy"}>
+          {copied && <DrawnCheck className="size-[1.1rem] text-ok" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
       </div>
       {url.includes("localhost") && (
         <p className="text-sm">
@@ -97,12 +102,18 @@ function AppForm({ platform, guide, onSaved, onCancel }: { platform: Platform; g
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <ol className="flex list-decimal flex-col gap-1.5 pl-5">
-        {guide.steps.map((step) => <li key={step}>{step}</li>)}
+    <form onSubmit={handleSubmit} className="drop-in flex flex-col gap-5 border border-ink/12 bg-wash p-4 sm:p-5">
+      <ol className="flex flex-col gap-2.5">
+        {guide.steps.map((step, index) => (
+          <li key={step} className="flex gap-3">
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center bg-ink text-sm text-paper tabular-nums">{index + 1}</span>
+            <span className="pt-px">{step}</span>
+          </li>
+        ))}
       </ol>
-      <a href={guide.site} target="_blank" rel="noreferrer" className="self-start text-signal underline underline-offset-4">
+      <a href={guide.site} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1.5 self-start text-signal underline-offset-4 hover:underline">
         Open {guide.siteName}
+        <Icon name="arrowUpRight" className="lean lean-up size-4" />
       </a>
       {platform.callback_url && <CallbackAddress url={platform.callback_url} />}
       <Field label={guide.idLabel} name="client_id" id={`${platform.platform}-client-id`} autoComplete="off" required maxLength={255} errors={fieldErrors(error, "client_id")} />
@@ -110,7 +121,7 @@ function AppForm({ platform, guide, onSaved, onCancel }: { platform: Platform; g
       {guide.note && <p className="text-sm">{guide.note}</p>}
       <ErrorNote error={error} />
       <div className="flex gap-2">
-        <Button type="submit" busy={busy}>Save app</Button>
+        <Button type="submit" busy={busy} icon="check">Save app</Button>
         {onCancel && <Button type="button" variant="quiet" onClick={onCancel}>Cancel</Button>}
       </div>
     </form>
@@ -119,6 +130,8 @@ function AppForm({ platform, guide, onSaved, onCancel }: { platform: Platform; g
 
 export function DirectConnect({ platform, onChange }: { platform: Platform; onChange: () => void }) {
   const guide = GUIDES[platform.platform];
+  const confirm = useConfirm();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -137,31 +150,45 @@ export function DirectConnect({ platform, onChange }: { platform: Platform; onCh
   }
 
   async function removeApp() {
-    if (!window.confirm(`Remove your ${platform.name} app? Accounts connected through it will need connecting again.`)) return;
+    const yes = await confirm({
+      title: `Remove your ${platform.name} app?`,
+      body: "Accounts connected through it will need connecting again.",
+      confirmLabel: "Remove app",
+      danger: true,
+    });
+    if (!yes) return;
     await api.deletePlatformApp(platform.platform).catch(setError);
+    toast(`${platform.name} app removed`, "info");
     onChange();
   }
 
   const showForm = guide && (editing || (!platform.ready && open));
   return (
-    <li className="flex flex-col gap-4 border-b border-ink/10 py-4">
+    <li className="flex flex-col gap-4 border-b border-ink/8 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-ink">{platform.name}</p>
-          <p className="text-sm">
+          <p className={`mt-0.5 flex items-center gap-2 text-sm ${platform.ready ? "text-ok" : ""}`}>
+            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${platform.ready ? "bg-ok" : "bg-body/40"}`} />
             {platform.app_saved ? "Using your developer app" : platform.ready ? "Using this server's app" : "Needs your developer app"}
           </p>
         </div>
         {platform.ready && !editing ? (
-          <Button variant="secondary" busy={busy} onClick={connect}>Connect</Button>
+          <Button variant="secondary" busy={busy} onClick={connect} trailing="arrowUpRight">Connect</Button>
         ) : (
-          !showForm && guide && <Button variant="secondary" onClick={() => setOpen(true)}>Set up</Button>
+          !showForm && guide && <Button variant="secondary" onClick={() => setOpen(true)} icon="settings">Set up</Button>
         )}
       </div>
       {platform.app_saved && !editing && (
         <div className="flex gap-4 text-sm">
-          <button type="button" className="min-h-11 underline-offset-4 hover:underline" onClick={() => setEditing(true)}>Replace app</button>
-          <button type="button" className="min-h-11 text-danger underline-offset-4 hover:underline" onClick={removeApp}>Remove app</button>
+          <button type="button" className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline" onClick={() => setEditing(true)}>
+            <Icon name="refresh" className="size-4" />
+            Replace app
+          </button>
+          <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-danger underline-offset-4 hover:underline" onClick={removeApp}>
+            <Icon name="trash" className="size-4" />
+            Remove app
+          </button>
         </div>
       )}
       {showForm && (

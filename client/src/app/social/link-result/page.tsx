@@ -5,9 +5,12 @@
  * (the backend redirects here with ?platform=&result=&reason=).
  */
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+
+import { DrawnCheck, Icon } from "@/components/Icon";
+import { Logo } from "@/components/Motion";
+import { ButtonLink } from "@/components/ui";
 
 const REASONS: Record<string, string> = {
   link_failed: "The approval link was old or already used. Try connecting again.",
@@ -29,20 +32,31 @@ function Result() {
       : result === "cancelled"
         ? "Nothing was connected."
         : REASONS[reason] ?? "Something went wrong. Try connecting again.";
+  const linked = result === "linked";
+  const cancelled = result === "cancelled";
   return (
-    <>
-      <h1 className="text-headline text-ink">{title}</h1>
+    <div className="page-in">
+      <span
+        className={`pop flex size-14 items-center justify-center ${linked ? "bg-ok/10 text-ok" : cancelled ? "bg-mist text-body" : "bg-danger/10 text-danger"}`}
+      >
+        {linked ? <DrawnCheck className="size-7" /> : <Icon name={cancelled ? "close" : "alert"} className="size-7" />}
+      </span>
+      <h1 className="mt-6 text-headline text-ink">{title}</h1>
       <p className="mt-4 text-lg">{text}</p>
-      <Link href="/app/accounts" className="mt-8 inline-flex bg-signal px-6 py-3 text-paper hover:bg-ink">
+      <ButtonLink href="/app/accounts" icon="arrowLeft" className="mt-8">
         Back to social accounts
-      </Link>
-    </>
+      </ButtonLink>
+    </div>
   );
 }
 
 export default function LinkResultPage() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-24">
+    <main className="mx-auto max-w-xl px-4 py-16 sm:py-24">
+      <div className="mb-16 flex items-center gap-2.5 text-lg tracking-tight text-ink">
+        <Logo className="size-5" />
+        AI Content Automator
+      </div>
       <Suspense fallback={null}>
         <Result />
       </Suspense>

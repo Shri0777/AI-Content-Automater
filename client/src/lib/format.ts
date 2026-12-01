@@ -51,6 +51,17 @@ export function timeAgo(iso: string): string {
   return rtf.format(-Math.round(seconds / 86400), "day");
 }
 
+/** "in 3 h 12 min" until a moment in the future; "now" once it has passed. */
+export function timeUntil(iso: string, now = Date.now()): string {
+  const minutes = Math.round((new Date(iso).getTime() - now) / 60000);
+  if (minutes <= 0) return "now";
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `in ${hours} h ${minutes % 60} min` : `in ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `in ${days} d ${hours % 24} h` : `in ${days} d`;
+}
+
 /** Statuses that mean "still working on it", so the page should refresh. */
 export function isInProgress(status: PostStatus): boolean {
   return ["researching", "drafting", "imaging", "reviewing", "correcting", "publishing"].includes(

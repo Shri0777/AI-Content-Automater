@@ -48,23 +48,29 @@ export function BufferConnect({ onLinked }: { onLinked: (accounts: SocialAccount
 
   if (channels) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="drop-in flex flex-col gap-3">
         <p>Choose the Buffer channels to post to:</p>
-        {channels.map((channel) => (
-          <label key={channel.id} className="flex items-center gap-3 border border-ink/20 p-3">
-            <input
-              type="checkbox"
-              checked={chosen.includes(channel.id)}
-              onChange={() => setChosen(chosen.includes(channel.id) ? chosen.filter((id) => id !== channel.id) : [...chosen, channel.id])}
-              className="size-5 accent-signal"
-            />
-            <span className="text-ink">{channel.name}</span>
-            <span className="text-sm">{channel.network}</span>
-          </label>
-        ))}
+        {channels.map((channel) => {
+          const on = chosen.includes(channel.id);
+          return (
+            <label
+              key={channel.id}
+              className={`flex cursor-pointer items-center gap-3 border p-3 transition-colors duration-200 ${on ? "border-ink bg-wash" : "border-ink/15 hover:border-ink/45"}`}
+            >
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => setChosen(on ? chosen.filter((id) => id !== channel.id) : [...chosen, channel.id])}
+                className="size-5 accent-signal"
+              />
+              <span className="text-ink">{channel.name}</span>
+              <span className="ml-auto bg-paper px-2 py-0.5 text-sm">{channel.network}</span>
+            </label>
+          );
+        })}
         <ErrorNote error={error} />
         <div className="flex gap-2">
-          <Button busy={busy} disabled={chosen.length === 0} onClick={connect}>
+          <Button busy={busy} disabled={chosen.length === 0} onClick={connect} icon="link">
             Connect {chosen.length} channel{chosen.length === 1 ? "" : "s"}
           </Button>
           <Button variant="quiet" onClick={() => setChannels(null)}>Back</Button>
@@ -83,10 +89,10 @@ export function BufferConnect({ onLinked }: { onLinked: (accounts: SocialAccount
         required
         value={apiKey}
         onChange={(event) => setApiKey(event.target.value)}
-        hint="In Buffer: Settings, then API, then create a key."
+        hint="In Buffer: Settings, then API, then create a key. It is stored encrypted."
       />
       <ErrorNote error={error} />
-      <Button type="submit" busy={busy} className="self-start">Find my channels</Button>
+      <Button type="submit" busy={busy} className="self-start" icon="search">Find my channels</Button>
     </form>
   );
 }

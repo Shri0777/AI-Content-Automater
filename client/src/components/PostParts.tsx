@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 
+import { Icon, type IconName } from "@/components/Icon";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
@@ -24,23 +25,49 @@ const VERDICTS: Record<Review["verdict"], string> = {
   reject: "Should not be posted",
 };
 
+const VERDICT_LOOK: Record<Review["verdict"], { tone: string; icon: IconName }> = {
+  pass: { tone: "text-ok bg-ok/10", icon: "check" },
+  revise: { tone: "text-caution bg-caution/10", icon: "pen" },
+  reject: { tone: "text-danger bg-danger/10", icon: "close" },
+};
+
 export function ReviewPanel({ review, yourWords = false }: { review: Review | null; yourWords?: boolean }) {
-  if (!review) return <p>{yourWords ? "These are your own words, so the AI did not check them again." : "Not checked yet."}</p>;
+  if (!review) {
+    return (
+      <p className="flex items-start gap-2.5">
+        <Icon name={yourWords ? "pen" : "clock"} className="mt-0.5 size-[1.1rem] text-signal" />
+        {yourWords ? "These are your own words, so the AI did not check them again." : "Not checked yet."}
+      </p>
+    );
+  }
+  const look = VERDICT_LOOK[review.verdict];
+  const total = Object.keys(SCORE_NAMES).reduce((sum, key) => sum + (review.scores[key] ?? 0), 0);
   return (
     <div>
-      <p className={`text-title ${review.verdict === "pass" ? "text-ok" : review.verdict === "reject" ? "text-danger" : "text-caution"}`}>
-        {VERDICTS[review.verdict]}
-      </p>
-      <dl className="mt-4 flex flex-col gap-2">
-        {Object.entries(SCORE_NAMES).map(([key, label]) => {
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={`pop inline-flex items-center gap-2.5 px-3 py-1.5 text-title ${look.tone}`}>
+          <Icon name={look.icon} className="size-5" strokeWidth={2} />
+          {VERDICTS[review.verdict]}
+        </p>
+        <p className="text-ink tabular-nums">{total} of 30</p>
+      </div>
+      <dl className="mt-5 flex flex-col gap-2.5">
+        {Object.entries(SCORE_NAMES).map(([key, label], row) => {
           const score = review.scores[key] ?? 0;
           return (
             <div key={key} className="grid grid-cols-[1fr_auto] items-center gap-4">
               <dt>{label}</dt>
               <dd className="flex items-center gap-2" aria-label={`${score} out of 5`}>
-                <span className="flex gap-0.5" aria-hidden="true">
+                <span className="flex gap-1" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((point) => (
-                    <span key={point} className={`h-3 w-3 ${point <= score ? "bg-ink" : "bg-mist"}`} />
+                    <span key={point} className="relative block h-3 w-4 overflow-hidden bg-mist">
+                      {point <= score && (
+                        <span
+                          className="fill absolute inset-0 bg-ink"
+                          style={{ "--delay": `${row * 70 + point * 45}ms` } as React.CSSProperties}
+                        />
+                      )}
+                    </span>
                   ))}
                 </span>
                 <span className="w-4 text-right text-ink tabular-nums">{score}</span>
@@ -50,9 +77,9 @@ export function ReviewPanel({ review, yourWords = false }: { review: Review | nu
         })}
       </dl>
       {review.issues.length > 0 && (
-        <ul className="mt-6 flex flex-col gap-3">
+        <ul className="stagger mt-6 flex flex-col gap-3">
           {review.issues.map((issue, index) => (
-            <li key={index} className={`border-l-2 pl-3 ${issue.severity === "minor" ? "border-caution" : "border-danger"}`}>
+            <li key={index} className={`border-l-2 py-1 pl-3 ${issue.severity === "minor" ? "border-caution bg-caution/5" : "border-danger bg-danger/5"}`}>
               <p className="text-ink">{issue.problem}</p>
               {issue.fix_instruction && <p className="text-sm">Fix: {issue.fix_instruction}</p>}
             </li>
@@ -66,22 +93,36 @@ export function ReviewPanel({ review, yourWords = false }: { review: Review | nu
 export function Versions({ versions }: { versions: PostVersion[] }) {
   if (versions.length < 2) return null;
   return (
-    <ol className="flex flex-col gap-px bg-ink/15">
-      {versions.map((version) => (
-        <li key={version.number} className="bg-paper py-3">
-          <p className="text-ink">
-            Version {version.number}: {version.headline}
-          </p>
-          <p className="text-sm">
-            {version.review
-              ? `${VERDICTS[version.review.verdict]}, ${Object.values(version.review.scores).reduce((a, b) => a + b, 0)} of 30`
-              : version.edited_by_user
-                ? "Your own words"
-                : "Not checked"}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <div className="relative">
+      <span aria-hidden="true" className="absolute top-5 bottom-5 left-[0.9rem] w-px bg-ink/15" />
+      <ol className="stagger flex flex-col">
+        {versions.map((version, index) => {
+          const latest = index === versions.length - 1;
+          return (
+            <li key={version.number} className="relative flex gap-4 py-3">
+              <span
+                aria-hidden="true"
+                className={`relative z-10 flex size-7 shrink-0 items-center justify-center text-sm tabular-nums ${latest ? "bg-signal text-paper" : "border border-ink/25 bg-paper text-ink"}`}
+              >
+                {version.number}
+              </span>
+              <div>
+                <p className="text-ink">
+                  Version {version.number}: {version.headline}
+                </p>
+                <p className="text-sm">
+                  {version.review
+                    ? `${VERDICTS[version.review.verdict]}, ${Object.values(version.review.scores).reduce((a, b) => a + b, 0)} of 30`
+                    : version.edited_by_user
+                      ? "Your own words"
+                      : "Not checked"}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -90,7 +131,7 @@ export function Steps({ steps }: { steps: GenerationStep[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-lg text-left text-sm">
-        <thead className="text-body/80">
+        <thead className="text-body">
           <tr className="border-b border-ink/20">
             <th className="py-2 font-normal">Stage</th>
             <th className="py-2 font-normal">Result</th>
@@ -103,7 +144,10 @@ export function Steps({ steps }: { steps: GenerationStep[] }) {
             <tr key={index} className="border-b border-ink/10 align-top">
               <td className="py-2 text-ink">{step.stage}</td>
               <td className={`py-2 ${step.succeeded ? "text-ok" : "text-danger"}`}>
-                {step.succeeded ? "Done" : step.error || "Failed"}
+                <span className="inline-flex items-start gap-1.5">
+                  <Icon name={step.succeeded ? "check" : "alert"} className="mt-0.5 size-3.5" />
+                  {step.succeeded ? "Done" : step.error || "Failed"}
+                </span>
               </td>
               <td className="py-2 tabular-nums">{step.duration_ms} ms</td>
               <td className="py-2 break-all">{step.providers || "—"}</td>
@@ -137,10 +181,10 @@ function UnconfirmedActions({ publication, onSettled }: { publication: Publicati
         {publication.account_name ?? "the account"} and tell us what you see.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="secondary" busy={busy} onClick={() => settle("published")}>
+        <Button variant="secondary" busy={busy} onClick={() => settle("published")} icon="check">
           It is live
         </Button>
-        <Button variant="secondary" busy={busy} onClick={() => settle("not_published")}>
+        <Button variant="secondary" busy={busy} onClick={() => settle("not_published")} icon="close">
           It did not post
         </Button>
       </div>
@@ -148,23 +192,38 @@ function UnconfirmedActions({ publication, onSettled }: { publication: Publicati
   );
 }
 
+const PUBLICATION_LOOK: Record<Publication["status"], { tone: string; icon: IconName }> = {
+  publishing: { tone: "text-signal", icon: "send" },
+  published: { tone: "text-ok", icon: "check" },
+  failed: { tone: "text-danger", icon: "alert" },
+  ambiguous: { tone: "text-caution", icon: "info" },
+};
+
 export function Publications({ publications, onChange, timeZone }: { publications: Publication[]; onChange: () => void; timeZone?: string }) {
   if (publications.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-px bg-ink/15">
-      {publications.map((publication) => (
-        <li key={publication.id} className="bg-paper py-3">
-          <p className="flex flex-wrap justify-between gap-2">
-            <span className="text-ink">{publication.account_name ?? "Removed account"}</span>
-            <span className={publication.status === "published" ? "text-ok" : publication.status === "failed" ? "text-danger" : "text-caution"}>
-              {PUBLICATION_TEXT[publication.status]}
-              {publication.published_at && `, ${formatWhen(publication.published_at, timeZone)}`}
-            </span>
-          </p>
-          {publication.error && publication.status === "failed" && <p className="text-sm">{publication.error}</p>}
-          {publication.status === "ambiguous" && <UnconfirmedActions publication={publication} onSettled={onChange} />}
-        </li>
-      ))}
+    <ul className="stagger flex flex-col">
+      {publications.map((publication) => {
+        const look = PUBLICATION_LOOK[publication.status];
+        return (
+          <li key={publication.id} className="border-b border-ink/8 py-3.5">
+            <p className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink">{publication.account_name ?? "Removed account"}</span>
+              <span className={`inline-flex items-center gap-1.5 ${look.tone}`}>
+                {publication.status === "publishing" ? (
+                  <span aria-hidden="true" className="live-dot size-1.5" data-live="true" />
+                ) : (
+                  <Icon name={look.icon} className="size-4" strokeWidth={2} />
+                )}
+                {PUBLICATION_TEXT[publication.status]}
+                {publication.published_at && `, ${formatWhen(publication.published_at, timeZone)}`}
+              </span>
+            </p>
+            {publication.error && publication.status === "failed" && <p className="mt-1 text-sm">{publication.error}</p>}
+            {publication.status === "ambiguous" && <UnconfirmedActions publication={publication} onSettled={onChange} />}
+          </li>
+        );
+      })}
     </ul>
   );
 }

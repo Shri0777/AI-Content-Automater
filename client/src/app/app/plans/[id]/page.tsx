@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { useConfirm, useToast } from "@/components/Feedback";
+import { Icon } from "@/components/Icon";
 import { cleanRules, ScheduleEditor } from "@/components/ScheduleEditor";
-import { Button, ErrorNote, Loading, PageHeader } from "@/components/ui";
+import { BackLink, Button, ErrorNote, PageHeader, Panel, SavedNote, SectionHeading, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -32,11 +34,11 @@ function ScheduleSection({ plan, onSaved }: { plan: Plan; onSaved: (plan: Plan) 
 
   return (
     <section aria-labelledby="schedule">
-      <h2 id="schedule" className="mb-4 border-b border-ink/30 pb-2 text-title text-ink">When to post</h2>
+      <SectionHeading id="schedule" icon="clock" className="mb-5">When to post</SectionHeading>
       <ScheduleEditor rules={rules} onChange={(changed) => { setRules(changed); setSaved(false); }} defaultTimezone={user?.timezone ?? "UTC"} />
       <div className="mt-4 flex items-center gap-4">
-        <Button busy={busy} onClick={save}>Save posting times</Button>
-        <span aria-live="polite" className="text-ok">{saved ? "Saved" : ""}</span>
+        <Button busy={busy} onClick={save} icon="check">Save posting times</Button>
+        <SavedNote show={saved} />
       </div>
       <div className="mt-3"><ErrorNote error={error} /></div>
     </section>
@@ -45,6 +47,8 @@ function ScheduleSection({ plan, onSaved }: { plan: Plan; onSaved: (plan: Plan) 
 
 function Actions({ plan, onChange }: { plan: Plan; onChange: (plan: Plan) => void }) {
   const router = useRouter();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState<unknown>(null);
 
@@ -62,18 +66,40 @@ function Actions({ plan, onChange }: { plan: Plan; onChange: (plan: Plan) => voi
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button busy={busy === "now"} disabled={plan.paused} onClick={() => run("now", async () => { const post = await api.generateNow(plan.id); router.push(`/app/posts/${post.id}`); })}>
+        <Button busy={busy === "now"} disabled={plan.paused} icon="bolt" onClick={() => run("now", async () => { const post = await api.generateNow(plan.id); router.push(`/app/posts/${post.id}`); })}>
           Make a post now
         </Button>
-        <Button variant="secondary" busy={busy === "pause"} onClick={() => run("pause", async () => onChange(plan.paused ? await api.resumePlan(plan.id) : await api.pausePlan(plan.id)))}>
+        <Button
+          variant="secondary"
+          busy={busy === "pause"}
+          icon={plan.paused ? "play" : "pause"}
+          onClick={() =>
+            run("pause", async () => {
+              const updated = plan.paused ? await api.resumePlan(plan.id) : await api.pausePlan(plan.id);
+              onChange(updated);
+              toast(updated.paused ? "Plan paused" : "Plan resumed");
+            })
+          }
+        >
           {plan.paused ? "Resume plan" : "Pause plan"}
         </Button>
         <Button
           variant="danger"
           busy={busy === "delete"}
-          onClick={() => {
-            if (window.confirm(`Delete “${plan.name}” and every post made for it?`)) {
-              run("delete", async () => { await api.deletePlan(plan.id); router.push("/app/plans"); });
+          icon="trash"
+          onClick={async () => {
+            const yes = await confirm({
+              title: `Delete “${plan.name}”?`,
+              body: "Every post made for this plan is deleted with it. This cannot be undone.",
+              confirmLabel: "Delete plan",
+              danger: true,
+            });
+            if (yes) {
+              run("delete", async () => {
+                await api.deletePlan(plan.id);
+                toast("Plan deleted");
+                router.push("/app/plans");
+              });
             }
           }}
         >
@@ -105,37 +131,73 @@ export default function PlanPage() {
   }
 
   if (error) return <ErrorNote error={error} />;
-  if (!plan) return <Loading />;
+  if (!plan) return <SkeletonList rows={4} label="Loading the plan" />;
 
   return (
     <>
-      <Link href="/app/plans" className="underline-offset-4 hover:underline">All plans</Link>
-      <div className="mt-6">
-        <PageHeader title={plan.name} intro={plan.requirements || undefined} />
+      <BackLink href="/app/plans">All plans</BackLink>
+      <div className="mt-4">
+        <PageHeader
+          eyebrow={
+            plan.paused ? (
+              <span className="inline-flex items-center gap-1.5 text-caution">
+                <Icon name="pause" className="size-3.5" strokeWidth={2} />
+                Paused
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-ok">
+                <span aria-hidden="true" className="live-dot size-1.5" data-live="true" />
+                Active
+              </span>
+            )
+          }
+          title={plan.name}
+          intro={plan.requirements || undefined}
+        />
       </div>
       <div className="mt-8"><Actions plan={plan} onChange={changed} /></div>
-      {plan.paused && <p className="mt-6 border-l-2 border-caution pl-3 text-caution">This plan is paused: no posts are made until you resume it.</p>}
+      {plan.paused && (
+        <p className="nudge-in mt-6 flex items-start gap-2.5 border-l-2 border-caution bg-caution/5 py-2.5 pr-3 pl-3 text-caution">
+          <Icon name="pause" className="mt-0.5 size-4" strokeWidth={2} />
+          This plan is paused: no posts are made until you resume it.
+        </p>
+      )}
       <div className="mt-12 grid gap-12 xl:grid-cols-[1fr_22rem]">
         <ScheduleSection plan={plan} onSaved={changed} />
         <div className="flex flex-col gap-10">
           <section aria-labelledby="next">
-            <h2 id="next" className="border-b border-ink/30 pb-2 text-title text-ink">Next posts</h2>
+            <SectionHeading id="next" icon="plans">Next posts</SectionHeading>
             {slots.length === 0 ? (
-              <p className="py-3">Nothing scheduled.</p>
+              <p className="py-4">Nothing scheduled.</p>
             ) : (
-              <ul>
-                {slots.slice(0, 8).map((slot) => (
-                  <li key={slot.id} className="flex justify-between border-b border-ink/10 py-2.5 tabular-nums">
-                    <span className="text-ink">{formatWhen(slot.publish_at, user?.timezone)}</span>
-                    {slot.post && <Link href={`/app/posts/${slot.post}`} className="underline-offset-4 hover:underline">Open</Link>}
-                  </li>
-                ))}
-              </ul>
+              <div className="relative mt-2">
+                <span aria-hidden="true" className="absolute top-5 bottom-5 left-[0.3rem] w-px bg-ink/15" />
+                <ul className="stagger">
+                  {slots.slice(0, 8).map((slot, index) => (
+                    <li key={slot.id} className="relative flex items-center justify-between py-2.5 pl-7 tabular-nums">
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-1/2 left-0 size-2.5 -translate-y-1/2 ${index === 0 ? "bg-signal" : "border border-ink/40 bg-paper"}`}
+                      />
+                      <span className="text-ink">{formatWhen(slot.publish_at, user?.timezone)}</span>
+                      {slot.post && (
+                        <Link href={`/app/posts/${slot.post}`} className="group inline-flex items-center gap-1 text-signal">
+                          Open
+                          <Icon name="arrowRight" className="lean size-3.5" />
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
-          <section aria-labelledby="details">
-            <h2 id="details" className="border-b border-ink/30 pb-2 text-title text-ink">Details</h2>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          <Panel as="section" aria-labelledby="details" className="bg-wash">
+            <h2 id="details" className="flex items-center gap-2.5 text-title text-ink">
+              <Icon name="settings" className="size-5 text-signal" />
+              Details
+            </h2>
+            <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3">
               <dt>Topics</dt>
               <dd className="text-ink">{plan.topics.map((topic) => topic.name).join(", ")}</dd>
               <dt>Posts to</dt>
@@ -150,11 +212,11 @@ export default function PlanPage() {
               <dd className="text-ink">{plan.ai_artwork_enabled ? "AI artwork above the headline" : "Plain type, no AI image"}</dd>
               <dt>Colour</dt>
               <dd className="flex items-center gap-2 text-ink">
-                <span className="inline-block h-4 w-4 border border-ink/30" style={{ backgroundColor: plan.brand_colour }} aria-hidden="true" />
+                <span className="inline-block size-5 border border-ink/30 shadow-lift" style={{ backgroundColor: plan.brand_colour }} aria-hidden="true" />
                 {plan.brand_colour}
               </dd>
             </dl>
-          </section>
+          </Panel>
         </div>
       </div>
     </>

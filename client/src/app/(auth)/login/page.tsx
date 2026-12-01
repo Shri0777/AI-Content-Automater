@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button, ErrorNote, Field } from "@/components/ui";
+import { ArrowLink, Button, ErrorNote, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -32,21 +31,18 @@ export default function LoginPage() {
   return (
     <>
       <h1 className="text-headline text-ink">Sign in</h1>
+      <p className="mt-4 text-lg">Your posts, plans and approvals are where you left them.</p>
       <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-6">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" required revealable />
         <ErrorNote error={error} />
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy} trailing="arrowRight">
           Sign in
         </Button>
       </form>
-      <div className="mt-8 flex flex-col gap-2">
-        <Link href="/recover" className="text-body underline-offset-4 hover:underline">
-          Forgot your password? Use a recovery code
-        </Link>
-        <Link href="/register" className="text-body underline-offset-4 hover:underline">
-          New here? Create an account
-        </Link>
+      <div className="mt-8 flex flex-col gap-1 border-t border-ink/10 pt-6">
+        <ArrowLink href="/recover">Forgot your password? Use a recovery code</ArrowLink>
+        <ArrowLink href="/register">New here? Create an account</ArrowLink>
       </div>
     </>
   );

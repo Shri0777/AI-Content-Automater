@@ -48,11 +48,19 @@ The API must allow this app's address: `CORS_ALLOWED_ORIGINS` and
 | `src/app/app/**/page.tsx` | One file per screen. |
 | `src/app/social/link-result/` | Where X, LinkedIn or Facebook send you back after connecting. |
 | `src/components/DitherField.tsx` | The animated dither (canvas). Pauses off screen; still under reduced motion. |
-| `src/components/ui.tsx` | Buttons, fields, errors, headers, status badges. |
+| `src/components/PressPreview.tsx` | The landing hero's example post moving through the five stages, and the "poster is being made" placeholder. |
+| `src/components/ui.tsx` | Buttons, fields, errors, headers, status badges, loading placeholders. |
+| `src/components/Icon.tsx` | The app's line icons (drawn here, no icon package). |
+| `src/components/Feedback.tsx` | Toasts ("Key saved") and the confirm dialog used before anything that cannot be undone. |
+| `src/components/Motion.tsx` | Scroll reveals (landing only), counters that count up, the logo mark. |
+| `src/components/PostRow.tsx` | One post in a list (overview and posts). |
 | `src/lib/api.ts` | Every API call, typed (`src/lib/types.ts`). |
 | `src/lib/session.tsx` | Who is signed in. |
 
 Design notes and the reference theme: [design/frontend-theme.md](../design/frontend-theme.md).
+Motion classes (`.rise`, `.page-in`, `.stagger`, `.fill`, `.skeleton`,
+`.live-dot`, …) live in `src/app/globals.css`; every one of them stops under
+"reduce motion" (section 7 of the theme notes).
 
 ## Checks
 

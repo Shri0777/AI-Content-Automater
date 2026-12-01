@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { RecoveryCodes } from "@/components/RecoveryCodes";
-import { Button, ErrorNote, Field, fieldErrors } from "@/components/ui";
+import { ArrowLink, Button, ErrorNote, Field, fieldErrors } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -59,18 +58,19 @@ export default function RegisterPage() {
           autoComplete="new-password"
           minLength={8}
           required
+          revealable
           hint="At least 8 characters, not a common password."
           errors={fieldErrors(error, "password")}
         />
         <Field label="Invite code" name="invite_code" autoComplete="off" required errors={fieldErrors(error, "invite_code")} />
         <ErrorNote error={error} />
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy} trailing="arrowRight">
           Create account
         </Button>
       </form>
-      <Link href="/login" className="mt-8 inline-block underline-offset-4 hover:underline">
-        Already have an account? Sign in
-      </Link>
+      <div className="mt-8 border-t border-ink/10 pt-6">
+        <ArrowLink href="/login">Already have an account? Sign in</ArrowLink>
+      </div>
     </>
   );
 }

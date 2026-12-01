@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button, Empty, ErrorNote, Loading, PageHeader, StatusBadge } from "@/components/ui";
+import { PostRow } from "@/components/PostRow";
+import { Button, ButtonLink, Empty, ErrorNote, PageHeader, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatWhen, timeAgo } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import type { Page, Post } from "@/lib/types";
 
@@ -49,54 +48,48 @@ export default function PostsPage() {
     <>
       <PageHeader title="Posts" intro="Every post your plans have made, newest first." />
       <div role="group" aria-label="Show posts" className="mt-6 flex flex-wrap gap-2">
-        {FILTERS.map((item) => (
-          <button
-            key={item.status}
-            type="button"
-            aria-pressed={filter === item.status}
-            onClick={() => choose(item.status)}
-            className={`min-h-11 border px-4 transition-colors ${
-              filter === item.status ? "border-ink bg-ink text-paper" : "border-ink/25 text-ink hover:border-ink"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        {FILTERS.map((item) => {
+          const on = filter === item.status;
+          return (
+            <button
+              key={item.status}
+              type="button"
+              aria-pressed={on}
+              onClick={() => choose(item.status)}
+              className={`relative min-h-11 overflow-hidden border px-4 transition-[border-color,color] duration-300 ${
+                on ? "border-ink text-paper" : "border-ink/20 text-ink hover:border-ink"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute inset-0 origin-left bg-ink transition-transform duration-300 ease-out-expo ${on ? "scale-x-100" : "scale-x-0"}`}
+              />
+              <span className="relative">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="mt-8">
         <ErrorNote error={error} />
-        {!page && !error && <Loading />}
+        {!page && !error && <SkeletonList rows={5} label="Loading posts" />}
         {page && page.results.length === 0 && (
-          <Empty title="No posts here yet">
+          <Empty
+            title="No posts here yet"
+            icon="posts"
+            action={<ButtonLink href="/app/plans" variant="secondary" trailing="arrowRight">Open your plans</ButtonLink>}
+          >
             <p>Open a plan and choose “Make a post now”, or wait for its next scheduled time.</p>
           </Empty>
         )}
         {page && page.results.length > 0 && (
-          <ul className="border-t border-ink/30">
+          <ul key={filter} className="stagger border-t border-ink/15">
             {page.results.map((post) => (
-              <li key={post.id}>
-                <Link
-                  href={`/app/posts/${post.id}`}
-                  className="grid gap-1 border-b border-ink/10 py-4 hover:bg-mist/40 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6"
-                >
-                  <span>
-                    <span className="text-ink">{post.topic_name ?? "Post"}</span>
-                    <span className="text-body/80"> for {post.plan_name}</span>
-                    {post.status_reason && (
-                      <span className="mt-1 block text-sm text-body/80">{post.status_reason}</span>
-                    )}
-                  </span>
-                  <span className="text-sm tabular-nums">
-                    {post.scheduled_for ? `Posts ${formatWhen(post.scheduled_for, user?.timezone)}` : timeAgo(post.created_at)}
-                  </span>
-                  <StatusBadge status={post.status} />
-                </Link>
-              </li>
+              <PostRow key={post.id} post={post} detailed timeZone={user?.timezone} />
             ))}
           </ul>
         )}
         {page?.next && (
-          <Button variant="secondary" className="mt-6" busy={loadingMore} onClick={loadMore}>
+          <Button variant="secondary" className="mt-6" busy={loadingMore} onClick={loadMore} icon="chevronDown">
             Show more
           </Button>
         )}

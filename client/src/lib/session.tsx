@@ -4,8 +4,8 @@
  * Who is logged in, shared with every page.
  *
  * On first load we ask the backend for a fresh access token using the
- * refresh cookie; if it works, the user is logged in again without typing
- * anything. Logging out clears the cookie on the server and the token here.
+ * refresh cookie, then who the token belongs to; if both work, the user is
+ * logged in again without typing anything. Logging out clears the cookie on the server and the token here.
  */
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
@@ -27,10 +27,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<SessionState["status"]>("checking");
 
   useEffect(() => {
-    refreshSession().then((result) => {
-      setUser(result ? result.user : null);
-      setStatus(result ? "signed-in" : "signed-out");
-    });
+    // The refresh answer carries only a token, so ask who this is with it.
+    refreshSession()
+      .then((result) => (result ? api.me() : null))
+      .catch(() => null)
+      .then((me) => {
+        setUser(me);
+        setStatus(me ? "signed-in" : "signed-out");
+      });
   }, []);
 
   const signIn = useCallback((access: string, signedInUser: User) => {

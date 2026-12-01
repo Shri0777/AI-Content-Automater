@@ -158,3 +158,35 @@ them as small text or dots, so the blue palette stays dominant.
   square buttons have no other focus style.
 - The ↗ arrow is decoration: the button's text alone must say what it does.
 - Underline-only inputs need a clear focus state and labels that stay visible.
+
+## 7. Motion and depth in our version (2026-11-22)
+
+The owner asked for a friendlier, more animated frontend. The palette, type
+and square controls above stay; motion and a little depth were added on
+these rules:
+
+- **Motion shows state or answers an action.** Something working moves (a
+  live dot on statuses that are in progress, a light sweeping along the
+  current pipeline stage, a print head scanning a poster that is being
+  made); something finished settles (bars fill, a tick draws itself, a count
+  pops). Pages settle in when opened, lists arrive row by row, menus and
+  dialogs grow out of place, toasts slide up.
+- **One signature, the press.** The landing hero shows an example post going
+  through the real five stages; its poster prints row by row, in pixel rows
+  like the dither behind it. The same print head appears in the app while a
+  real poster is being made.
+- **Depth only for what floats:** the hero's preview card, menus, the topic
+  list, dialogs and toasts get a blue-tinted shadow (`--shadow-lift`,
+  `--shadow-float`). Everything else stays flat with hairlines.
+- **Added tokens:** `--night` `#0E1634` (the closing band, footer, toasts;
+  already the default slide colour) and `--wash` `#F5F6FB` (quiet panels,
+  hovers). Icons are 1.5 px line drawings in `client/src/components/Icon.tsx`.
+- **The signed-in app** has an ink sidebar; a white block slides to the
+  current page. On phones it is a drawer behind "Menu" (Escape closes it).
+- **Reduced motion:** every animation ends on its final frame at once and
+  loops stop (`globals.css`), the press preview shows the finished post
+  still, scroll reveals show content as it is, and the dither draws one
+  frame. The browser tests check that nothing runs.
+- `window.confirm` was replaced by a modal `<dialog>` (focus stays in it,
+  Escape cancels), and short confirmations ("Key saved") are toasts.
+

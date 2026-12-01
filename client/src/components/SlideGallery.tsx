@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { Icon } from "@/components/Icon";
 import { fetchImageUrl } from "@/lib/api";
 
 type Props = {
@@ -28,6 +29,8 @@ function apiPath(url: string): string {
  */
 export function SlideGallery({ slideUrls, headline }: Props) {
   const [index, setIndex] = useState(0);
+  // Which way the last move went, so the new slide comes in from that side.
+  const [direction, setDirection] = useState(1);
   const [images, setImages] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
   const made = useRef<string[]>([]);
@@ -56,7 +59,10 @@ export function SlideGallery({ slideUrls, headline }: Props) {
   }, []);
 
   function go(next: number) {
-    setIndex(Math.max(0, Math.min(count - 1, next)));
+    const target = Math.max(0, Math.min(count - 1, next));
+    if (target === index) return;
+    setDirection(target > index ? 1 : -1);
+    setIndex(target);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -77,19 +83,25 @@ export function SlideGallery({ slideUrls, headline }: Props) {
       <div
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className="relative outline-none focus-visible:ring-2 focus-visible:ring-signal"
+        className="relative overflow-hidden rounded-lg shadow-lift outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2"
         aria-describedby="slide-help"
       >
         {failed ? (
-          <div className="flex aspect-[4/5] items-center justify-center bg-mist p-6 text-center">
+          <div className="flex aspect-[4/5] items-center justify-center rounded-lg bg-mist p-6 text-center">
             The slides are not ready, or were deleted after the retention period.
           </div>
         ) : images[current] ? (
           // A blob: URL cannot be optimised by next/image, so a plain img is right here.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={images[current]} alt={description} className="aspect-[4/5] w-full rounded-lg object-cover" />
+          <img
+            key={current}
+            src={images[current]}
+            alt={description}
+            className="slide-in aspect-[4/5] w-full object-cover"
+            style={{ "--dir": direction } as React.CSSProperties}
+          />
         ) : (
-          <div className="aspect-[4/5] animate-pulse rounded-lg bg-mist" aria-label="Loading slide" />
+          <div className="skeleton aspect-[4/5]" aria-label="Loading slide" />
         )}
       </div>
       <p id="slide-help" className="sr-only">
@@ -100,10 +112,10 @@ export function SlideGallery({ slideUrls, headline }: Props) {
           type="button"
           onClick={() => go(index - 1)}
           disabled={index === 0}
-          className="min-h-11 min-w-11 border border-ink/40 px-3 text-ink disabled:opacity-40"
+          className="group flex min-h-11 min-w-11 items-center justify-center border border-ink/25 text-ink transition-colors hover:border-ink hover:bg-wash disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:bg-transparent"
           aria-label="Previous slide"
         >
-          ←
+          <Icon name="arrowLeft" className="size-[1.15rem] transition-transform duration-200 group-hover:-translate-x-0.5 group-disabled:translate-x-0" />
         </button>
         <ol className="flex flex-wrap justify-center gap-1" aria-label="Choose a slide">
           {slideUrls.map((url, dot) => (
@@ -113,9 +125,13 @@ export function SlideGallery({ slideUrls, headline }: Props) {
                 onClick={() => go(dot)}
                 aria-label={`Slide ${dot + 1}`}
                 aria-current={dot === index ? "true" : undefined}
-                className="flex min-h-11 min-w-6 items-center justify-center"
+                className="group flex min-h-11 min-w-6 items-center justify-center"
               >
-                <span className={`block h-2 w-2 rounded-full ${dot === index ? "bg-ink" : "bg-ink/30"}`} />
+                <span
+                  className={`block h-2 transition-[width,background-color] duration-300 ease-out-expo ${
+                    dot === index ? "w-6 bg-ink" : "w-2 bg-ink/25 group-hover:bg-ink/50"
+                  }`}
+                />
               </button>
             </li>
           ))}
@@ -124,10 +140,10 @@ export function SlideGallery({ slideUrls, headline }: Props) {
           type="button"
           onClick={() => go(index + 1)}
           disabled={index === count - 1}
-          className="min-h-11 min-w-11 border border-ink/40 px-3 text-ink disabled:opacity-40"
+          className="group flex min-h-11 min-w-11 items-center justify-center border border-ink/25 text-ink transition-colors hover:border-ink hover:bg-wash disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:bg-transparent"
           aria-label="Next slide"
         >
-          →
+          <Icon name="arrowRight" className="size-[1.15rem] transition-transform duration-200 group-hover:translate-x-0.5 group-disabled:translate-x-0" />
         </button>
       </div>
       <p className="mt-1 text-center text-sm" aria-live="polite">
