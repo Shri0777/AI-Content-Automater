@@ -10,9 +10,9 @@ from studio.post_content import (
     finished_post,
     grounded_figure,
     grounded_quote,
-    layout_issues,
     trim_words,
 )
+from studio.slide_checks import layout_issues
 from studio.tasks import advance_post_task
 
 ARTICLE_TEXT = (
@@ -104,7 +104,10 @@ def test_long_text_is_shortened_at_a_word_never_inside_one():
 
 def test_slides_with_too_many_words_are_major_issues():
     version = SimpleNamespace(
-        headline="A headline that is far too long to read on a cover at a glance",
+        headline=(
+            "A headline that is far too long to read on a cover at a glance "
+            "because it keeps on going"
+        ),
         points=["Short and fine.", "word " * 40],
         figure={"value": "1,234,567,890 dollars"},
         takeaway="fine",
@@ -127,21 +130,90 @@ def test_a_well_sized_post_has_no_layout_issues():
     assert layout_issues(version) == []
 
 
+GUIDE_TEXT = (
+    "Run git restore file.txt to throw away changes you have not staged. "
+    "Use git reset --soft HEAD~1 to undo the last commit but keep its changes. "
+    "git commit --amend rewrites the last commit message."
+)
+GUIDE_ARTICLE = SimpleNamespace(
+    url="https://example.com/git",
+    source_name="Example Guides",
+    title="How to undo mistakes in git",
+    text=GUIDE_TEXT,
+)
+
+
+def guide_answer(sheet):
+    """Return a model's answer for a guide with the given sheet."""
+    return {
+        "headline": "3 git commands that undo your mistakes",
+        "points": ["Check git status before undoing anything you cannot redo."],
+        "figure": {"value": "3", "label": "commands"},
+        "quote": None,
+        "takeaway": "Undo locally before you push.",
+        "sheet": sheet,
+        "caption": "Save this.",
+    }
+
+
+def test_a_guide_keeps_only_sheet_terms_found_in_the_article():
+    sheet = [
+        {"term": "git restore file.txt", "detail": "Drop unstaged changes."},
+        {"term": "`git reset --soft HEAD~1`", "detail": "Undo a commit, keep work."},
+        {"term": "git push --force", "detail": "Not in the article."},
+    ]
+
+    content = finished_post(guide_answer(sheet), GUIDE_ARTICLE, "guide")
+
+    assert [item["term"] for item in content["sheet"]] == [
+        "git restore file.txt",
+        "git reset --soft HEAD~1",
+    ]
+    assert content["figure"] == {}
+    assert content["quote"] == {}
+
+
+def test_news_never_has_a_sheet():
+    sheet = [{"term": "git restore file.txt", "detail": "Drop unstaged changes."}]
+
+    content = finished_post(guide_answer(sheet), GUIDE_ARTICLE, "news")
+
+    assert content["sheet"] == []
+
+
+def test_a_guide_with_a_thin_or_wordy_sheet_is_sent_back():
+    version = SimpleNamespace(
+        headline="3 git commands that undo your mistakes",
+        points=[],
+        figure={},
+        takeaway="",
+        guide_kind="sheet",
+        sheet=[{"term": "git restore", "detail": "word " * 20}],
+    )
+
+    issues = layout_issues(version, "guide")
+
+    assert len(issues) == 2
+    assert "at least 3" in issues[0]["problem"]
+    assert "too long to scan" in issues[1]["problem"]
+
+
 def test_a_wordy_slide_sends_the_post_back_for_a_rewrite(plan, monkeypatch):
     real_write = DemoTextModel.write_post
     rewrites = []
 
-    def wordy_write(self, article, requirements):
+    def wordy_write(self, article, requirements, post_format="news"):
         written = real_write(self, article, requirements)
         written["points"] = written["points"][:1] + ["too many words " * 15]
         return written
 
-    def shorter_rewrite(self, article, requirements, version, issues):
-        rewrites.append(issues)
-        return real_write(self, article, requirements)
+    class ShorterRewrite(DemoTextModel):
+        def correct_post(self, article, requirements, version, issues, post_format):
+            rewrites.append(issues)
+            return real_write(self, article, requirements)
 
     monkeypatch.setattr(DemoTextModel, "write_post", wordy_write)
-    monkeypatch.setattr(DemoTextModel, "correct_post", shorter_rewrite)
+    monkeypatch.setattr(DemoTextModel, "correct_post", ShorterRewrite.correct_post)
 
     post = Post.objects.create(user=plan.user, plan=plan, topic=plan.topics.first())
     advance_post_task.delay(str(post.id))
@@ -152,3 +224,20 @@ def test_a_wordy_slide_sends_the_post_back_for_a_rewrite(plan, monkeypatch):
     assert rewrites[0][0]["severity"] == "major"
     assert post.final_version().number == 2
     assert post.status == "awaiting_approval"
+
+
+def test_a_long_subhead_is_sent_back_and_a_short_one_kept():
+    version = SimpleNamespace(
+        headline="Contoso halves its API price",
+        subhead="and here is a much longer second line than any cover can hold",
+        points=["Contoso cut its price for every account from next month."],
+        figure={},
+        takeaway="",
+    )
+
+    issues = layout_issues(version)
+
+    assert len(issues) == 1
+    assert "subhead" in issues[0]["problem"]
+    version.subhead = "for every paid tier"
+    assert layout_issues(version) == []

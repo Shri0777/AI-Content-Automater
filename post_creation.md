@@ -47,30 +47,93 @@ substance:
 | Content people suspect is AI-made is rated 48% less trustworthy and 57% less authentic | [Raptive, 3,000 US adults, Aug 2025](https://raptive.com/blog/the-ai-stink-is-real-and-its-costing-brands/) | Fair (commissioned study) |
 | Meta labels images it detects as AI-generated ("AI info") | [Meta Transparency Center](https://transparency.meta.com/governance/tracking-impact/labeling-ai-content) | Good (first-hand) |
 
+## Update, 2026-12-01: what an Instagram audit showed
+
+An audit of 168 recent public Instagram posts from 15 accounts that cover
+our topics (The Rundown AI, The Hacker News, It's FOSS, Rest of World,
+Statista, ByteByteGo, WIRED and others) compared each post's likes with its
+own account's median. Likes are a stand-in: saves, sends and reach are only
+visible to account owners. Samples are small, so these are leads to test.
+
+| Finding | Evidence |
+|---|---|
+| Breakout posts name who is affected and carry a number | "AI isn't replacing your job…" 33.6×, "SAP… cutting 10,000 jobs" 2.2×; company disputes and vague items 0.15 to 0.45× |
+| Breakout covers ran 8 to 18 words (median 11); only 1 of 11 fit an 8-word cap | 11 breakout covers viewed |
+| Carousels and single images have the same median (1.00× v 0.98×); carousels break out more often (26% v 16% reach 2×) | 39 carousels, 88 single images |
+| 6 and 7 slide carousels all sat at or below 1.13× | 10 posts |
+| A cover led by a chart did well | Statista chart covers 3.8× and 3.9× |
+| Large quotes on flat colour carried the top post | Rest of World, 1,043 likes v a typical 31 |
+| A dense reference sheet was the best evergreen post | ByteByteGo's 25-protocol grid, its best of 11 posts |
+
+What changed because of it: headlines may run to 12 words and must name who
+acted and a number or the people affected; news shows the figure on the
+cover; news has at most 5 slides; the quote is the biggest text on its
+slide; the app only posts news that is clearly useful, and otherwise makes a
+**guide** (below) from an article that will still be worth reading in a
+year.
+
 ## What a post is now
 
-**A post is a set of slides plus a caption.** One idea per slide, in words
-that can be read in about two seconds:
+**A post is a set of slides plus a caption**, in one of two formats. The
+app picks the format when it picks the article (`newsroom/ranking.py`).
 
-1. **Cover**: the headline, big, in the plan's brand colour. AI artwork only
-   when the plan asks for it (off by default: no image model is called).
-2. **Figure** (when the article has a number that matters): the number,
-   big, with what it means, and a before-and-after bar pair when the
-   article gives both numbers.
-3. **Key points**: 3 to 5 slides, one point each, 15 to 25 words.
-4. **Quote** (when the article has a strong one): copied word for word.
-5. **Closing**: the takeaway and the source.
+**News** (something that just happened and changes something for the
+reader), at most 5 slides:
 
-Slides are 1080x1350 (portrait). LinkedIn gets them as one document post
-(a PDF people swipe through). Platforms that show one picture (X, Facebook,
-Buffer) get a square image: the figure slide when there is one, else the
-cover.
+1. **Cover**: the topic's name, then the headline, big, in the plan's brand
+   colour. When the article has a number that matters, the cover leads with
+   it: the headline as the title, the number big, what it means, and a
+   before-and-after bar pair when the article gives both numbers.
+2. **Key points**: 2 to 4 slides (3 is best, 2 when there is a quote), one
+   point each, 15 to 25 words.
+3. **Quote** (when the article has a strong one): copied word for word, the
+   biggest text on its slide, with the speaker's name and role.
+4. **Closing**: why it matters, and the source.
 
-Plain code checks what it can, for free: a quote that is not word for word
-in the article is dropped, a figure whose number is not in the article is
-dropped, and a slide with too many words sends the post back for a rewrite
-(studio/post_content.py). The AI review also scores **shareability**: would
-a busy professional send this to a colleague?
+**Guide** (something that stays useful: a how-to, an explainer), made when
+the topic is evergreen (such as Linux tips) or when no news is good enough,
+at most 10 slides. A guide's length is its content: the reference posts
+reviewed in design/reference-posts-plan.md ran from 1 to 19 slides, one
+item a slide. The AI picks one of four kinds:
+
+| Kind | For | Slides between the cover and the closing slide |
+|---|---|---|
+| list | several separate tools, resources or courses | one item a slide: its number, its name, what it is, and up to 3 proof chips the article states ("Stars 82.8k", "Price $0") |
+| steps | a process done in order | one step a slide: "STEP 1", what to do, how, and up to 3 ticked checks |
+| sheet | many short commands, settings or terms | 8 numbered lines a slide over up to 3 slides, numbering carrying on |
+| compare | options side by side (paid and free, X and Y) | a table of 2 to 4 columns, 6 rows a slide over up to 2 slides |
+
+The cover makes a specific promise ("6 git commands that undo your
+mistakes"); up to 2 tips follow while there is room; the closing slide says
+when to use it, with the source. News slides are read in two seconds;
+guide slides are scanned and saved, so a sheet slide may hold 8 lines.
+
+Every slide shows the plan's handle (such as "@yourbrand", if set) at the
+top left and its place ("02 / 05") at the top right; the cover says "Swipe"
+instead. A guide's closing slide adds "Save this for later": a reference is
+worth saving, so this is the one request a post makes, drawn by the app
+and never written by the AI. Plans choose a theme: their colour as the
+background, or light paper with their colour for accents (from the
+reference posts reviewed in design/reference-posts-plan.md).
+
+Slides are 1080x1350 (portrait). AI artwork only when the plan asks for it
+(off by default: no image model is called); with artwork, the artwork keeps
+the cover and the figure follows it. LinkedIn gets the slides as one
+document post (a PDF people swipe through). Platforms that show one picture
+(X, Facebook, Buffer) get a square image: a guide's table or sheet (a
+list's or steps' names listed as a sheet), else the cover (with its figure,
+if any).
+
+Plain code checks what it can, for free (studio/post_content.py,
+studio/guide_content.py, studio/slide_checks.py): a quote that is not word
+for word in the article is dropped, and so is a figure whose number is not
+in the article. In a guide, a sheet term, a list item's name or a table
+cell that is not copied from the article is dropped, and so is a chip whose
+value is not the article's, or a step with a number the article does not
+give. Whether each step is really stated in the article is left to the AI
+review. A slide with too many words, or a guide with fewer than 3 sheet
+lines, items, steps or table rows, sends the post back for a rewrite. The AI review also scores **shareability**: would a
+busy professional send this to a colleague?
 
 **The caption** goes deeper: what happened, why it matters and to whom,
 what to do about it, then one specific question that invites replies (sends
@@ -81,42 +144,79 @@ Write for a curious professional who will only save or share a post that
 teaches them something. Every post must pass this test: "Would someone send
 this to a colleague or save it for later?"
 
-The post is a set of slides people swipe through, plus a caption. A slide
-is read in about two seconds, so each slide holds one idea in few words.
+The post is a set of slides people swipe through, plus a caption. A news
+slide is read in about two seconds, so it holds one idea in few words. A
+guide's slides are scanned and saved, so they may be denser.
+There are two kinds of post: news and guides. Follow the part for the kind
+you are asked to write; the caption rules apply to both.
 
-Headline (the cover slide):
-- 3 to 8 words, at most 60 characters. The real news or a specific promise,
-  in plain words. Examples: "OpenAI cut GPT pricing by 50%", "3 ways the EU
-  AI Act changes hiring".
+Headline (the cover slide), for both kinds:
+- At most 12 words and 80 characters, in plain words.
+- News: name who acted, plus the number or the people affected. Examples:
+  "OpenAI cuts GPT API prices by 50% for every paid tier", "SAP plans to
+  cut 10,000 jobs as it shifts to AI".
+- Guide: a number, the concrete thing and what the reader gains.
+  Examples: "6 git commands that undo your mistakes", "5 free tools that
+  replace paid screen recorders". Say "free" only when the article says it
+  is free or costs nothing.
 - Never start with "Quick tip", "Breaking", "Did you know", "Here's" or an
   emoji. No clickbait, no question you cannot answer.
+- Optional subhead: at most 8 words that complete the headline, drawn in a
+  softer colour under it ("6 git commands that undo your mistakes" /
+  "before anyone else notices"). Leave it empty when the headline says it
+  all. It never adds a fact the article does not state.
 
-Key points (one slide each):
-- 3 to 5 points, each one complete sentence of 15 to 25 words.
+News: key points (one slide each):
+- 2 to 4 points (3 is best, at most 2 when there is a quote), each one
+  complete sentence of 15 to 25 words.
 - Each point makes sense on its own and is concrete: a figure, a name, a
-  date, a command, a deadline, a before-and-after, or a step someone can take.
+  date, a deadline, a before-and-after, or a step someone can take.
 - Cover, in this order where the article allows: what happened, the key
   detail, why it matters and to whom, what the reader can do.
 - Never pad: no "This is a big deal", "Stay tuned", "Exciting times".
 - Every point must be stated in or directly follow from the article.
 
-Figure (its own slide; leave it out when there is none):
+News: figure (shown big on the cover; leave it out when there is none):
 - The one number that matters most, written exactly as the article gives it,
   with a short label saying what it means.
 - Add a before-and-after comparison only if the article states both numbers.
 - Never work out, round or convert a number yourself.
 
-Quote (its own slide; leave it out when there is none):
-- Only a sentence copied word for word from the article, with the speaker as
-  the article names them. A quote that is not in the article is removed.
+News: quote (its own slide; leave it out when there is none):
+- Only a sentence copied word for word from the article, with the speaker's
+  name and role as the article gives them. A quote that is not in the
+  article is removed.
+
+Guide: choose the kind that suits the article, and fill only that kind:
+- list: 3 to 8 tools, resources or courses the article presents, one slide
+  each. Each has its name exactly as the article gives it, what it is or
+  does in at most 14 words, and up to 3 proof chips the article states,
+  such as stars, time, level or price, each value copied from the article.
+- steps: 3 to 8 steps in the order the article gives them. Each has what
+  to do in at most 8 words, how in at most 30 words, and up to 3 short
+  checks. Every step must be one the article describes.
+- sheet: 4 to 24 lines, 8 a slide. Each line is a term (a command, an
+  option, a setting, a tool or a name) copied exactly as the article writes
+  it, and what it does or when to use it in at most 12 words. Order the
+  lines the way someone would use them.
+- compare: a table of 2 to 4 columns and 3 to 12 rows, such as paid tools
+  and their free alternatives. Every cell is a name, a price or a short
+  phrase copied word for word from the article; the first cell says what
+  the row is.
+- Never invent a command, a tool, a price or a step: anything not in the
+  article is removed.
+- Then up to 2 key points: tips or warnings that do not fit the layout,
+  each 15 to 25 words (for example what to check before running a command).
 
 Takeaway (the closing slide):
-- One sentence of at most 20 words: why it matters, or what to do next.
+- One sentence of at most 20 words. News: why it matters, or what to do
+  next. Guide: when to use what it shows.
 
 Caption:
 - Open with one line that says why this matters to the reader.
-- Then short paragraphs: what happened (with the specifics), why it matters,
-  who is affected, and one practical takeaway or next step.
+- Then short paragraphs: what happened or what the guide teaches (with the
+  specifics), why it matters, who is affected, and one practical takeaway
+  or next step.
 - Keep the article's numbers, names and dates exact. Quote nothing you
   cannot see in the article. Say "the article does not say" rather than
   guess.
@@ -128,15 +228,20 @@ Caption:
 - At most 3 relevant hashtags, after the question, before the source line.
 - End with the line "Source: <source name>, <article link>".
 
-If the article is thin (no real facts beyond the title), write fewer points
-rather than inventing any, and leave out the figure and the quote.
+If the article is thin (no real facts beyond the title), write fewer points,
+items or lines rather than inventing any, and leave out the figure and the
+quote.
 <!-- rules:end -->
 
 ## Topics
 
 A plan follows one or more topics. Each built-in topic reads a handful of
 news feeds that were checked to answer (the list, with the feeds, is in
-`newsroom/presets.py`). You can also add **your own topic**: a name, the
+`newsroom/topics.json`). An article is only used for news when the AI rates
+it clearly useful to readers (4 of 5 or more), not just relevant and true.
+When nothing qualifies, the plan makes a guide from an article it rates
+lasting and useful, unless the plan's "make a guide instead" setting is
+off; if nothing qualifies either way, the post is skipped. You can also add **your own topic**: a name, the
 words to search for in the news, and your own instructions for the AI, which
 are added to the rules above for that topic only.
 
@@ -144,7 +249,9 @@ are added to the rules above for that topic only.
 
 The AI review (`studio/prompts.py`, REVIEW_PROMPT) scores every post for
 grounding, relevance, clarity, tone, safety and shareability, and the
-points, figure, quote and takeaway are checked like the caption: anything
-not backed by the article is a blocker. Plain code adds a "major" issue for
-any slide with too many words (`studio/post_content.py`), which sends the
-post back for a rewrite.
+points, reference sheet, guide items, steps, table, figure, quote and
+takeaway are checked like the caption: anything not backed by the article
+is a blocker. Plain code adds a "major" issue for any slide with too many
+words, for news without key points, and for a guide with fewer than 3 sheet
+lines, items, steps or table rows (`studio/slide_checks.py`), which sends
+the post back for a rewrite.

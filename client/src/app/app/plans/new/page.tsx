@@ -70,7 +70,9 @@ export default function NewPlanPage() {
   const [accountIds, setAccountIds] = useState<string[]>([]);
   const [mode, setMode] = useState<"manual" | "auto">("manual");
   const [artwork, setArtwork] = useState(false);
+  const [guides, setGuides] = useState(true);
   const [colour, setColour] = useState("#0E1634");
+  const [theme, setTheme] = useState<"brand" | "paper">("brand");
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -101,7 +103,10 @@ export default function NewPlanPage() {
         requirements: String(form.get("requirements")),
         approval_mode: mode,
         ai_artwork_enabled: artwork,
+        evergreen_fallback: guides,
         brand_colour: colour.toUpperCase(),
+        slide_theme: theme,
+        display_handle: String(form.get("display_handle") ?? "").trim(),
         lead_time_minutes: Number(form.get("lead_time_minutes")),
         max_lateness_minutes: Number(form.get("max_lateness_minutes")),
         on_missed_approval: form.get("on_missed_approval") === "hold" ? "hold" : "expire",
@@ -145,6 +150,9 @@ export default function NewPlanPage() {
           </Step>
           <Step number={2} title="Topics">
             {catalogue ? <TopicPicker catalogue={catalogue} topics={topics} onChange={setTopics} /> : <Loading />}
+            <div className="mt-6">
+              <Choice name="evergreen_fallback" value="on" checked={guides} onChange={() => setGuides(!guides)} title="When no news is worth posting, make a guide instead" hint="News is only posted when it clearly matters to readers. Otherwise a lasting how-to or explainer becomes a reference sheet people save. Off: the post is skipped." />
+            </div>
           </Step>
           <Step number={3} title="Post to" as="fieldset">
             {accounts.map((account) => (
@@ -157,7 +165,7 @@ export default function NewPlanPage() {
           </Step>
           <Step number={5} title="Look" as="fieldset">
             <p className="text-sm">
-              Each post is a set of slides: a cover, the key number, one slide per point and a closing slide.
+              Each post is a set of slides: a cover (with the key number when there is one), a few points and a closing slide. A guide shows a reference sheet instead of points.
             </p>
             <label className="flex flex-wrap items-center gap-4 border border-ink/15 p-4">
               <span className="relative size-12 shrink-0 overflow-hidden border border-ink/25 shadow-lift transition-colors" style={{ backgroundColor: colour }}>
@@ -168,6 +176,9 @@ export default function NewPlanPage() {
                 <span className="block text-sm">Text colours are picked from it so they always stay readable.</span>
               </span>
             </label>
+            <Choice type="radio" name="slide_theme" value="brand" checked={theme === "brand"} onChange={() => setTheme("brand")} title="Your colour as the background" />
+            <Choice type="radio" name="slide_theme" value="paper" checked={theme === "paper"} onChange={() => setTheme("paper")} title="Light paper, your colour for accents" hint="Like a printed page. A very dark colour becomes a warm terracotta so it still stands out." />
+            <Field label="Your handle, shown at the top of every slide (optional)" name="display_handle" maxLength={31} pattern="@?[A-Za-z0-9._]{1,30}" placeholder="@yourbrand" errors={fieldErrors(error, "display_handle")} />
             <Choice name="ai_artwork" value="on" checked={artwork} onChange={() => setArtwork(!artwork)} title="Add AI artwork to the cover" hint="Off by default: readers trust posts less when they look AI-made. Needs an image key." />
           </Step>
           <Step number={6} title="When to post">

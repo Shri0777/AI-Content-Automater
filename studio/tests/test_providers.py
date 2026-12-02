@@ -15,7 +15,7 @@ from core.errors import ProviderBusy, ProviderError, ProviderKeyRejected
 from credentials.models import ADAPTERS_BY_KIND
 from credentials.services import save_credential
 from newsroom.models import Article
-from studio.prompts import DRAFT_PROMPT
+from studio.prompts import draft_prompt
 from studio.providers import (
     IMAGE_MODEL_CLASSES,
     TEXT_MODEL_CLASSES,
@@ -111,7 +111,7 @@ def test_real_text_models_count_tokens_and_prompt_versions(
 
     assert model.input_tokens == 120
     assert model.output_tokens == 40
-    assert model.prompt_versions == [DRAFT_PROMPT["version"]]
+    assert model.prompt_versions == [draft_prompt("news")["version"]]
 
 
 def test_the_users_own_key_is_sent_to_the_provider(user, stub_server):

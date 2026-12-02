@@ -15,11 +15,17 @@ from PIL import Image
 
 from studio.prompts import (
     ARTICLE_SCORES_PROMPT,
-    CORRECT_PROMPT,
-    DRAFT_PROMPT,
     IMAGE_PROMPT_PROMPT,
     REVIEW_PROMPT,
+    correct_prompt,
+    draft_prompt,
 )
+
+# The system prompts that ask for a written post, news or guide.
+WRITING_PROMPTS = []
+for post_format in ["news", "guide"]:
+    WRITING_PROMPTS.append(draft_prompt(post_format)["system"])
+    WRITING_PROMPTS.append(correct_prompt(post_format)["system"])
 
 OPENAI_CHAT_PATH = "/v1/chat/completions"
 OPENAI_MODELS_PATH = "/v1/models"
@@ -36,17 +42,22 @@ def image_base64(image_format):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
+# What the stub "writes" for any post, news or guide.
+WRITTEN_POST = {
+    "headline": "Stub model headline",
+    "points": ["The stub's first fact.", "The stub's second fact."],
+    "figure": None,
+    "quote": None,
+    "takeaway": "Why the stub's news matters.",
+    "sheet": [{"term": "stub", "detail": "A term the stub found."}],
+    "caption": "A summary written by the stub model.",
+}
+
+
 def reply_for(system_prompt):
     """Return the JSON text a well-behaved model would reply with."""
-    if system_prompt in [DRAFT_PROMPT["system"], CORRECT_PROMPT["system"]]:
-        answer = {
-            "headline": "Stub model headline",
-            "points": ["The stub's first fact.", "The stub's second fact."],
-            "figure": None,
-            "quote": None,
-            "takeaway": "Why the stub's news matters.",
-            "caption": "A summary written by the stub model.",
-        }
+    if system_prompt in WRITING_PROMPTS:
+        answer = WRITTEN_POST
     elif system_prompt == IMAGE_PROMPT_PROMPT["system"]:
         answer = {"prompt": "Teal waves under a soft light, no text."}
     elif system_prompt == ARTICLE_SCORES_PROMPT["system"]:
@@ -55,6 +66,8 @@ def reply_for(system_prompt):
             "relevance": 5,
             "credibility": 4,
             "novelty": 4,
+            "usefulness": 4,
+            "lasting": 2,
             "verifiable": True,
         }
         answer = {"scores": [score]}

@@ -2,8 +2,9 @@
 
 The pipeline (studio/pipeline.py), corrections and the user's own edits
 (studio/services.py) all call save_visuals(), so every version is drawn the
-same way: the plan's brand colour, the topic's name on the cover, and the
-AI artwork only if the plan asked for it (its bytes are passed in, or b"").
+same way: the plan's brand colour, the topic's name on the cover (marked
+"guide" for guides), and the AI artwork only if the plan asked for it (its
+bytes are passed in, or b"").
 """
 
 from studio.files import read_artwork, save_poster, save_slide
@@ -25,15 +26,24 @@ def deck_for(post, version, artwork):
     kicker = ""
     if post.topic is not None:
         kicker = post.topic.name
+    if post.format == "guide":
+        kicker = f"{kicker} \u00b7 guide" if kicker else "Guide"
     return Deck(
         headline=version.headline,
-        palette=palette_for(post.plan.brand_colour),
+        subhead=version.subhead,
+        palette=palette_for(post.plan.brand_colour, post.plan.slide_theme),
+        handle=post.plan.display_handle,
         source_name=source_name,
         kicker=kicker,
         points=version.points,
         figure=version.figure or {},
         quote=version.quote or {},
         takeaway=version.takeaway,
+        sheet=version.sheet or [],
+        post_format=post.format,
+        guide_kind=version.guide_kind,
+        items=version.items or [],
+        table=version.table or {},
         artwork=artwork,
     )
 

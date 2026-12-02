@@ -1,7 +1,10 @@
 """Reading real-shaped sources politely: budgets, caching, robots.txt, SSRF."""
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from core import web
 from core.errors import ProviderError
@@ -180,3 +183,25 @@ def test_a_feed_shared_by_two_presets_gives_each_its_new_items(news_site, monkey
     reads = news_site.requests_to("/feed.xml")
     assert "If-None-Match" not in reads[1]["headers"]
     assert Article.objects.filter(preset="linux_tips").count() == 2
+
+
+def test_demo_articles_read_again_are_dated_fresh_again(db, settings):
+    settings.DEMO_MODE = True
+    ingest_preset("ai_news")
+    week_ago = timezone.now() - timedelta(days=7)
+    Article.objects.filter(is_demo=True).update(published_at=week_ago)
+
+    ingest_preset("ai_news")
+
+    oldest = Article.objects.filter(is_demo=True).order_by("published_at").first()
+    assert oldest.published_at > timezone.now() - timedelta(days=1)
+
+
+def test_real_articles_read_again_keep_their_first_date(news_site):
+    ingest_preset("ai_news")
+    week_ago = timezone.now() - timedelta(days=7)
+    Article.objects.update(published_at=week_ago)
+
+    ingest_preset("ai_news")
+
+    assert set(Article.objects.values_list("published_at", flat=True)) == {week_ago}

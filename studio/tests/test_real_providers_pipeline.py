@@ -74,7 +74,7 @@ def test_each_step_records_its_models_prompts_and_tokens(client, plan, real_prov
     assert imaging["input_tokens"] == 120
     # Research uses the text model to rate the shortlist of articles.
     assert steps[0]["providers"] == "anthropic:claude-opus-5-5"
-    assert steps[0]["prompt_versions"] == "article-scores-v1"
+    assert steps[0]["prompt_versions"] == "article-scores-v2"
 
 
 def test_a_busy_provider_is_tried_again(client, plan, real_providers):

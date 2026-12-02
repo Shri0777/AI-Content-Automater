@@ -12,6 +12,7 @@ from planning.models import (
     DEFAULT_AUTO_POST_MIN_SCORE,
     DEFAULT_BRAND_COLOUR,
     ON_MISSED_APPROVAL_CHOICES,
+    SLIDE_THEME_CHOICES,
     ContentPlan,
     PostSlot,
     ScheduleRule,
@@ -126,7 +127,10 @@ class PlanSerializer(serializers.ModelSerializer):
             "ai_label_enabled",
             "ai_label_text",
             "ai_artwork_enabled",
+            "evergreen_fallback",
             "brand_colour",
+            "slide_theme",
+            "display_handle",
             "paused",
             "lead_time_minutes",
             "max_lateness_minutes",
@@ -152,9 +156,16 @@ class PlanCreateSerializer(serializers.Serializer):
     ai_label_text = serializers.CharField(max_length=100, default=DEFAULT_AI_LABEL)
     # AI artwork on the cover slide; off unless asked for (it needs an image key).
     ai_artwork_enabled = serializers.BooleanField(default=False)
+    # When no news is good enough, make a lasting guide instead of skipping.
+    evergreen_fallback = serializers.BooleanField(default=True)
     # The slides' background colour, as "#RRGGBB".
     brand_colour = serializers.RegexField(
         r"^#[0-9A-Fa-f]{6}$", default=DEFAULT_BRAND_COLOUR
+    )
+    slide_theme = serializers.ChoiceField(choices=SLIDE_THEME_CHOICES, default="brand")
+    # Shown at the top of every slide, such as "@yourbrand" ("" for none).
+    display_handle = serializers.RegexField(
+        r"^@?[A-Za-z0-9._]{1,30}$", required=False, allow_blank=True, default=""
     )
     # Start making a post this long before its time (15 minutes to 1 day).
     lead_time_minutes = serializers.IntegerField(

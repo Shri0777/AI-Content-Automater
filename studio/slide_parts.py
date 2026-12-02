@@ -14,6 +14,9 @@ from studio.posters import fit_lines, fit_text, font_of, line_height, wrap_text
 
 # Slides are designed for a 1080-pixel side; other sizes scale from it.
 DESIGN_SIDE = 1080
+SMALL_SIZES = [34]
+# The topic's name above a cover's headline.
+KICKER_SIZES = [38]
 
 
 @dataclass
@@ -25,10 +28,25 @@ class Deck:
     source_name: str = ""
     # A small line above the headline on the cover: the topic's name.
     kicker: str = ""
+    # A muted second headline line on the cover; "" for none.
+    subhead: str = ""
+    # The account's handle, such as "@yourbrand", at the top of every slide.
+    handle: str = ""
     points: list = field(default_factory=list)
     figure: dict = field(default_factory=dict)
     quote: dict = field(default_factory=dict)
     takeaway: str = ""
+    # A guide's reference sheet: [{"term", "detail"}]; empty for news.
+    sheet: list = field(default_factory=list)
+    # "news" or "guide": which slides are drawn (studio/slides.py).
+    post_format: str = "news"
+    # A guide's layout: "list", "sheet", "steps" or "compare"
+    # (studio/guide_slides.py); "" for news and older guides (a sheet).
+    guide_kind: str = ""
+    # A list guide's items or a steps guide's steps, one slide each.
+    items: list = field(default_factory=list)
+    # A compare guide's table: {"columns": [...], "rows": [[...]]}.
+    table: dict = field(default_factory=dict)
     # The AI artwork for the cover, as image bytes; empty for plain type.
     artwork: bytes = b""
 
@@ -137,6 +155,25 @@ def draw_centred(frame, rows, extra_height=0):
     return draw_rows(frame, rows, top)
 
 
+def draw_header(frame, left, right):
+    """Draw the handle on the left and the slide's place ("02 / 05") on the
+    right at the top, and move the text area below them.
+
+    Nothing is drawn, and the text area stays, when both are empty.
+    """
+    if not left and not right:
+        return
+    font = footer_font(frame)
+    bold = font_of(font.size, True)
+    y = frame.margin
+    if left:
+        frame.draw.text((frame.margin, y), left, font=bold, fill=frame.palette.text)
+    if right:
+        x = frame.image.width - frame.margin - frame.draw.textlength(right, font=font)
+        frame.draw.text((x, y), right, font=font, fill=frame.palette.muted)
+    frame.top = frame.margin + line_height(font) + scaled(frame, 40)
+
+
 def draw_footer(frame, left, right):
     """Draw the source on the left and the slide number on the right."""
     font = footer_font(frame)
@@ -164,3 +201,19 @@ def make_row(frame, text, style, room):
     room = (max_lines, max(1, max_height))
     font, lines = fit_text(frame.draw, text, text_width(frame), fonts, room)
     return Row(lines, font, style.colour)
+
+
+def small_row(frame, text, colour, gap=24):
+    """Return a Row of small text (at most 2 lines), such as a kicker."""
+    style = TextStyle(SMALL_SIZES, colour)
+    row = make_row(frame, text, style, (2, room_left(frame, [])))
+    row.gap = scaled(frame, gap)
+    return row
+
+
+def kicker_row(frame, kicker):
+    """Return the topic's name as a bold label above the headline."""
+    style = TextStyle(KICKER_SIZES, frame.palette.accent, bold=True)
+    row = make_row(frame, kicker.upper(), style, (1, room_left(frame, [])))
+    row.gap = scaled(frame, 28)
+    return row

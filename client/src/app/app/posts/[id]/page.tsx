@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { useToast } from "@/components/Feedback";
+import { GUIDE_KIND_LABELS, GuideContent } from "@/components/GuideContent";
 import { Icon } from "@/components/Icon";
 import { PipelineTrack } from "@/components/PipelineTrack";
 import { PosterImage } from "@/components/PosterImage";
@@ -178,6 +179,12 @@ export default function PostPage() {
       <header className="mt-4 flex flex-col gap-5 border-b border-ink/12 pb-7">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={post.status} />
+          {post.format === "guide" && (
+            <span className="inline-flex items-center gap-1.5 text-sm text-ink">
+              <Icon name="layers" className="size-4 text-signal" />
+              {GUIDE_KIND_LABELS[version?.guide_kind || "sheet"]}
+            </span>
+          )}
           {post.demo_mode && (
             <span className="inline-flex items-center gap-1.5 text-sm">
               <Icon name="info" className="size-4" />
@@ -187,6 +194,7 @@ export default function PostPage() {
         </div>
         <h1 key={version?.number ?? 0} className="page-in max-w-4xl text-headline text-ink">
           {version?.headline ?? `${post.topic_name ?? "Post"} for ${post.plan_name}`}
+          {version?.subhead && <span className="block text-body">{version.subhead}</span>}
         </h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Icon name="plans" className="size-4 text-signal" />
@@ -244,6 +252,7 @@ export default function PostPage() {
         <div className="flex flex-col gap-10">
           {version && !editing && (
             <section aria-label="Caption" key={version.number} className="page-in">
+              <GuideContent version={version} />
               {version.points.length > 0 && (
                 <ol className="stagger mb-7 flex flex-col gap-2.5">
                   {version.points.map((point, index) => (

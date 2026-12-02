@@ -31,6 +31,23 @@ STATUS_CHOICES = [
     ("failed", "Failed"),
 ]
 
+# "news" explains something that just happened; "guide" teaches something
+# that stays useful (newsroom/ranking.py decides which, post_creation.md says
+# how each is written and laid out).
+FORMAT_CHOICES = [
+    ("news", "News"),
+    ("guide", "Guide"),
+]
+
+# How a guide is laid out (post_creation.md, "Guides"): one item per slide,
+# dense numbered rows, numbered steps, or a comparison table.
+GUIDE_KIND_CHOICES = [
+    ("list", "List"),
+    ("sheet", "Reference sheet"),
+    ("steps", "Steps"),
+    ("compare", "Comparison"),
+]
+
 VERDICT_CHOICES = [
     ("pass", "Pass"),
     ("revise", "Needs changes"),
@@ -67,6 +84,8 @@ class Post(models.Model):
     status_reason = models.TextField(blank=True)
     # True when the post was made by the built-in fake providers.
     demo_mode = models.BooleanField(default=False)
+    # Chosen with the article: news about it, or a guide built from it.
+    format = models.CharField(max_length=10, choices=FORMAT_CHOICES, default="news")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -110,9 +129,13 @@ class PostVersion(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="versions")
     number = models.PositiveIntegerField()
     headline = models.CharField(max_length=200)
-    # 3 to 5 short key points, one slide each (post_creation.md).
+    # An optional second headline line, drawn in the muted colour on the
+    # cover ("How AI agents" / "really work").
+    subhead = models.CharField(max_length=120, blank=True)
+    # 2 to 4 short key points (a guide: 1 or 2 tips), one slide each
+    # (post_creation.md).
     points = models.JSONField(default=list, blank=True)
-    # The one number that matters, shown big on its own slide:
+    # The one number that matters, shown big on the cover:
     # {"value", "label", "compare": [two {"label", "amount", "display"}]},
     # or {} when the article has no number worth showing.
     figure = models.JSONField(default=dict, blank=True)
@@ -121,6 +144,18 @@ class PostVersion(models.Model):
     quote = models.JSONField(default=dict, blank=True)
     # One sentence on why it matters, for the closing slide.
     takeaway = models.CharField(max_length=300, blank=True)
+    # A guide's reference sheet: [{"term", "detail"}], each term found in the
+    # article (a command, a setting, a name). Empty for news posts.
+    sheet = models.JSONField(default=list, blank=True)
+    # Which layout a guide uses (GUIDE_KIND_CHOICES); "" for news. A guide
+    # made before guide kinds existed is drawn as a "sheet".
+    guide_kind = models.CharField(max_length=10, choices=GUIDE_KIND_CHOICES, blank=True)
+    # A "list" or "steps" guide, one slide each: [{"name", "detail",
+    # "chips": [{"label", "value"}], "checks": [text]}]. Empty otherwise.
+    items = models.JSONField(default=list, blank=True)
+    # A "compare" guide: {"columns": [2 to 4 headings], "rows": [[cells]]},
+    # every cell copied from the article. {} otherwise.
+    table = models.JSONField(default=dict, blank=True)
     caption = models.TextField()
     image_prompt = models.TextField(blank=True)
     # The AI artwork without text, kept so a corrected headline can be put
@@ -133,7 +168,7 @@ class PostVersion(models.Model):
     image_expired = models.BooleanField(default=False)
     # Where the poster image is saved in file storage ("" until it exists).
     # It is the one square image for platforms that show a single picture
-    # (X, Facebook, Buffer): the figure slide, or else the cover.
+    # (X, Facebook, Buffer): a guide's reference sheet, else the cover.
     poster_path = models.CharField(max_length=300, blank=True)
     # The portrait slides in order (cover first), for carousels and
     # LinkedIn's document posts. Empty for posts made before slides.

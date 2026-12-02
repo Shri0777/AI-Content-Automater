@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 
 class BarOutput(serializers.Serializer):
-    """One bar of a before-and-after comparison on the figure slide."""
+    """One bar of a before-and-after comparison under the figure on the cover."""
 
     label = serializers.CharField(max_length=60)
     # The bar's length; display is what is written on it, such as "$2.50".
@@ -32,23 +32,83 @@ class QuoteOutput(serializers.Serializer):
     speaker = serializers.CharField(max_length=120, allow_blank=True)
 
 
+class SheetItemOutput(serializers.Serializer):
+    """One line of a guide's reference sheet: a term and what it does."""
+
+    term = serializers.CharField(max_length=80)
+    detail = serializers.CharField(max_length=200)
+
+
+class ChipOutput(serializers.Serializer):
+    """A small proof on a list item, such as "Stars" and "82.8k"."""
+
+    label = serializers.CharField(max_length=30)
+    value = serializers.CharField(max_length=40)
+
+
+class GuideItemOutput(serializers.Serializer):
+    """One slide of a "list" guide (an item) or a "steps" guide (a step)."""
+
+    name = serializers.CharField(max_length=80)
+    detail = serializers.CharField(max_length=300)
+    chips = ChipOutput(many=True, required=False, default=list)
+    checks = serializers.ListField(
+        child=serializers.CharField(max_length=120), required=False, default=list
+    )
+
+
+class TableOutput(serializers.Serializer):
+    """A "compare" guide's table: column headings and rows of cells."""
+
+    columns = serializers.ListField(
+        child=serializers.CharField(max_length=40, allow_blank=True),
+        min_length=2,
+        max_length=4,
+    )
+    rows = serializers.ListField(
+        child=serializers.ListField(
+            child=serializers.CharField(max_length=80, allow_blank=True)
+        ),
+        max_length=20,
+    )
+
+
 class DraftOutput(serializers.Serializer):
-    """The answer to DRAFT_PROMPT and CORRECT_PROMPT.
+    """The answer to draft_prompt() and correct_prompt() (studio/prompts.py).
 
     figure, quote and takeaway may be missing or null: an article without a
     real number or a strong quote gets no figure or quote slide.
     """
 
     headline = serializers.CharField(max_length=200)
+    # A muted second headline line on the cover; may be empty or left out.
+    subhead = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, default=""
+    )
     # One slide per point. A thin article may support only one or two.
+    # A guide may have none (its items are the slides); news without any is
+    # sent back by studio/slide_checks.py.
     points = serializers.ListField(
-        child=serializers.CharField(max_length=300), min_length=1, max_length=8
+        child=serializers.CharField(max_length=300),
+        allow_empty=True,
+        max_length=8,
     )
     figure = FigureOutput(required=False, allow_null=True, default=None)
     quote = QuoteOutput(required=False, allow_null=True, default=None)
     takeaway = serializers.CharField(
         max_length=300, required=False, allow_blank=True, default=""
     )
+    # Only guides have these; news leaves them empty or out. guide_kind
+    # says which of sheet, items or table the guide is drawn from.
+    guide_kind = serializers.ChoiceField(
+        choices=["list", "sheet", "steps", "compare"],
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    sheet = SheetItemOutput(many=True, required=False, default=list)
+    items = GuideItemOutput(many=True, required=False, default=list)
+    table = TableOutput(required=False, allow_null=True, default=None)
     caption = serializers.CharField(max_length=4000)
 
 
@@ -84,6 +144,10 @@ class ArticleScoreOutput(serializers.Serializer):
     relevance = serializers.IntegerField(min_value=1, max_value=5)
     credibility = serializers.IntegerField(min_value=1, max_value=5)
     novelty = serializers.IntegerField(min_value=1, max_value=5)
+    # Does it change something for the reader, or let them do something?
+    usefulness = serializers.IntegerField(min_value=1, max_value=5)
+    # Will it still be worth reading in a year (a how-to, an explainer)?
+    lasting = serializers.IntegerField(min_value=1, max_value=5)
     verifiable = serializers.BooleanField()
 
 

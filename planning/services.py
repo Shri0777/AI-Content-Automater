@@ -79,6 +79,14 @@ def save_rules(plan, rules):
         )
 
 
+def handle_with_at(handle):
+    """Return the handle starting with "@" ("" stays "")."""
+    handle = handle.strip()
+    if handle and not handle.startswith("@"):
+        return f"@{handle}"
+    return handle
+
+
 def save_new_plan(user, details):
     """Save the plan's own fields (not topics, accounts or schedule)."""
     return ContentPlan.objects.create(
@@ -89,7 +97,10 @@ def save_new_plan(user, details):
         ai_label_enabled=details["ai_label_enabled"],
         ai_label_text=details["ai_label_text"],
         ai_artwork_enabled=details["ai_artwork_enabled"],
+        evergreen_fallback=details["evergreen_fallback"],
         brand_colour=details["brand_colour"].upper(),
+        slide_theme=details["slide_theme"],
+        display_handle=handle_with_at(details["display_handle"]),
         lead_time_minutes=details["lead_time_minutes"],
         max_lateness_minutes=details["max_lateness_minutes"],
         on_missed_approval=details["on_missed_approval"],

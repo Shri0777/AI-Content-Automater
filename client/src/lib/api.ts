@@ -213,7 +213,10 @@ export type PlanInput = {
   requirements: string;
   approval_mode: "manual" | "auto";
   ai_artwork_enabled?: boolean;
+  evergreen_fallback?: boolean;
   brand_colour?: string;
+  slide_theme?: "brand" | "paper";
+  display_handle?: string;
   lead_time_minutes: number;
   max_lateness_minutes: number;
   on_missed_approval: "expire" | "hold";

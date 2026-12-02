@@ -43,4 +43,4 @@ def read_rules(path=None):
 def rules_version(rules):
     """Return a prompt version that changes whenever the rules change."""
     fingerprint = hashlib.sha256(rules.encode()).hexdigest()[:8]
-    return f"draft-v3-{fingerprint}"
+    return f"draft-v5-{fingerprint}"

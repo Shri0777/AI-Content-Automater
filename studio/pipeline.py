@@ -35,9 +35,10 @@ from studio.visuals import artwork_of, save_visuals
 # The AI artwork is asked for square; each slide crops what it needs.
 ARTWORK_SIZE = 1080
 NO_ARTICLE_REASON = (
-    "No article was good enough for this topic (fresh, unused, with enough "
-    "text, and rated relevant and credible), so nothing was made rather "
-    "than posting filler."
+    "No article was good enough for this topic (unused, with enough text, "
+    "and rated relevant, credible and clearly useful to readers, either as "
+    "fresh news or as a lasting guide), so nothing was made rather than "
+    "posting filler."
 )
 
 
@@ -63,7 +64,8 @@ def text_model_for(post):
 
 
 def research(post):
-    """Choose an article for the post, or skip the post if none is good.
+    """Choose an article and the post's format (news or guide), or skip the
+    post if nothing is good enough.
 
     The owner's text model rates the shortlist (newsroom/ranking.py).
     """
@@ -71,36 +73,42 @@ def research(post):
     if post.article is None:
         text_model = text_model_for(post)
         used.append(text_model)
-        article = pick_article(post.plan, post.topic, text_model)
-        if article is None:
+        choice = pick_article(post.plan, post.topic, text_model)
+        if choice is None:
             reason = skip_reason(post, text_model)
             change_status(post, "skipped", reason)
             notify(post.user, "post_skipped", reason, related=post)
             return used
-        record_article_use(post.plan, article)
-        post.article = article
-        post.save(update_fields=["article"])
+        record_article_use(post.plan, choice.article)
+        post.article = choice.article
+        post.format = choice.format
+        post.save(update_fields=["article", "format"])
     change_status(post, "drafting")
     return used
 
 
 def draft(post):
-    """Write the headline and caption as version 1 of the post."""
+    """Write version 1 of the post, as news or as a guide (post.format)."""
     used = []
     if post.latest_version() is None:
         text_model = text_model_for(post)
         used.append(text_model)
         written = text_model.write_post(
-            post.article, requirements_for(post.plan, post.topic)
+            post.article, requirements_for(post.plan, post.topic), post.format
         )
         PostVersion.objects.create(
             post=post,
             number=1,
             headline=written["headline"],
+            subhead=written.get("subhead", ""),
             points=written.get("points", []),
             figure=written.get("figure", {}),
             quote=written.get("quote", {}),
             takeaway=written.get("takeaway", ""),
+            guide_kind=written.get("guide_kind", ""),
+            sheet=written.get("sheet", []),
+            items=written.get("items", []),
+            table=written.get("table", {}),
             caption=written["caption"],
         )
     change_status(post, "imaging")
@@ -179,23 +187,37 @@ def correct(post):
         text_model = text_model_for(post)
         used.append(text_model)
         fixed = text_model.correct_post(
-            post.article, requirements_for(post.plan, post.topic), version, found.issues
+            post.article,
+            requirements_for(post.plan, post.topic),
+            version,
+            found.issues,
+            post.format,
         )
-        new_version = PostVersion.objects.create(
-            post=post,
-            number=version.number + 1,
-            headline=fixed["headline"],
-            points=fixed.get("points", version.points),
-            figure=fixed.get("figure", {}),
-            quote=fixed.get("quote", {}),
-            takeaway=fixed.get("takeaway", ""),
-            caption=fixed["caption"],
-            image_prompt=version.image_prompt,
-            artwork_path=version.artwork_path,
-        )
+        new_version = save_correction(post, version, fixed)
         save_visuals(post, new_version, artwork_of(version))
     change_status(post, "reviewing")
     return used
+
+
+def save_correction(post, version, fixed):
+    """Save the corrected words as the next version, on the same artwork."""
+    return PostVersion.objects.create(
+        post=post,
+        number=version.number + 1,
+        headline=fixed["headline"],
+        subhead=fixed.get("subhead", ""),
+        points=fixed.get("points", version.points),
+        figure=fixed.get("figure", {}),
+        quote=fixed.get("quote", {}),
+        takeaway=fixed.get("takeaway", ""),
+        guide_kind=fixed.get("guide_kind", version.guide_kind),
+        sheet=fixed.get("sheet", version.sheet),
+        items=fixed.get("items", version.items),
+        table=fixed.get("table", version.table),
+        caption=fixed["caption"],
+        image_prompt=version.image_prompt,
+        artwork_path=version.artwork_path,
+    )
 
 
 STAGES = {

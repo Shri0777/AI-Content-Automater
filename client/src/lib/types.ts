@@ -91,8 +91,14 @@ export type Plan = {
   ai_label_text: string;
   /** AI artwork on the cover slide (off by default; needs an image key). */
   ai_artwork_enabled: boolean;
-  /** The slides' background colour, "#RRGGBB". */
+  /** When no news is good enough, make a lasting guide instead of skipping. */
+  evergreen_fallback: boolean;
+  /** The slides' background colour, "#RRGGBB" (the accent colour on "paper"). */
   brand_colour: string;
+  /** "brand": the colour as the background; "paper": light paper with the colour for accents. */
+  slide_theme: "brand" | "paper";
+  /** Shown at the top of every slide, such as "@yourbrand" ("" for none). */
+  display_handle: string;
   paused: boolean;
   lead_time_minutes: number;
   max_lateness_minutes: number;
@@ -135,6 +141,8 @@ export type Post = {
   scheduled_for: string | null;
   status: PostStatus;
   status_reason: string;
+  /** "news" about something that just happened, or a "guide" that stays useful. */
+  format: "news" | "guide";
   demo_mode: boolean;
   created_at: string;
   updated_at: string;
@@ -147,14 +155,27 @@ export type Review = {
   verdict: "pass" | "revise" | "reject";
 };
 
+/** One item per slide, dense numbered lines, numbered steps, or a table. */
+export type GuideKind = "list" | "sheet" | "steps" | "compare";
+
+/** A list item (with proof chips such as "Stars 82.8k") or a step (with checks). */
+export type GuideItem = {
+  name: string;
+  detail: string;
+  chips: { label: string; value: string }[];
+  checks: string[];
+};
+
 export type PostVersion = {
   number: number;
   headline: string;
+  /** A softer second headline line on the cover ("" for none). */
+  subhead: string;
   caption: string;
   image_prompt: string;
-  /** 3 to 5 key points, one slide each. */
+  /** 2 to 4 key points (a guide: 1 or 2 tips), one slide each. */
   points: string[];
-  /** The one number that matters, shown big on its own slide ({} if none). */
+  /** The one number that matters, shown big on the cover ({} if none). */
   figure: {
     value?: string;
     label?: string;
@@ -162,8 +183,16 @@ export type PostVersion = {
   };
   /** A sentence copied word for word from the article ({} if none). */
   quote: { text?: string; speaker?: string };
-  /** Why it matters, on the closing slide. */
+  /** Why it matters (a guide: when to use it), on the closing slide. */
   takeaway: string;
+  /** How a guide is laid out ("" for news; an older guide is a sheet). */
+  guide_kind: GuideKind | "";
+  /** A sheet guide's lines: each term copied from the article, and what it does. */
+  sheet: { term: string; detail: string }[];
+  /** A list guide's items or a steps guide's steps, one slide each. */
+  items: GuideItem[];
+  /** A compare guide's table, every cell copied from the article ({} otherwise). */
+  table: { columns?: string[]; rows?: string[][] };
   slide_count: number;
   /** True for your own wording, saved with "Edit the wording" (never re-checked). */
   edited_by_user: boolean;

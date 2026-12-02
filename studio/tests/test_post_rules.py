@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from studio.post_content import finished_post
 from studio.post_rules import read_rules, rules_version
-from studio.prompts import CORRECT_PROMPT, DRAFT_PROMPT, REVIEW_PROMPT
+from studio.prompts import REVIEW_PROMPT, correct_prompt, draft_prompt
 
 ARTICLE = SimpleNamespace(
     url="https://example.com/a",
@@ -25,10 +25,12 @@ def generate(client, plan):
 def test_the_rules_the_ai_follows_come_from_post_creation_md():
     rules = read_rules()
 
-    assert "Key points" in rules
+    assert "key points" in rules
+    assert "Guide: choose the kind" in rules
     assert "rules:start" not in rules
-    assert rules in DRAFT_PROMPT["system"]
-    assert rules in CORRECT_PROMPT["system"]
+    for post_format in ["news", "guide"]:
+        assert rules in draft_prompt(post_format)["system"]
+        assert rules in correct_prompt(post_format)["system"]
     assert "{points}" in REVIEW_PROMPT["user"]
 
 
@@ -37,7 +39,7 @@ def test_the_prompt_version_changes_when_the_rules_change():
     second = rules_version("Write very well.")
 
     assert first != second
-    assert first.startswith("draft-v3-")
+    assert first.startswith("draft-v5-")
 
 
 def test_a_rules_file_without_its_markers_is_refused(tmp_path):

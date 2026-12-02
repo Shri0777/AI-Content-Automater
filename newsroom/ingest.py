@@ -69,6 +69,11 @@ def is_copy_of_another_story(preset, item, key):
 def update_existing(article, item):
     """Refresh a stored article with newer details from its source."""
     article.popularity = max(article.popularity, item.get("popularity", 0))
+    if article.is_demo:
+        # Demo articles are always dated "a few hours ago". Keeping the first
+        # date would make them too old for the freshness rules after a few
+        # days, and every demo post would then be skipped.
+        article.published_at = item["published_at"]
     if len(item["text"]) > len(article.text):
         article.text = item["text"]
         article.text_source = "feed"

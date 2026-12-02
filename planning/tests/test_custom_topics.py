@@ -99,7 +99,7 @@ def test_a_custom_topic_reads_news_that_mentions_its_words(client, account):
 def test_the_ai_follows_a_custom_topics_instructions(client, account, monkeypatch):
     seen = []
 
-    def remember_requirements(self, article, requirements):
+    def remember_requirements(self, article, requirements, post_format="news"):
         seen.append(requirements)
         return {"headline": "H", "points": ["A fact."], "caption": f"C {article.url}"}
 

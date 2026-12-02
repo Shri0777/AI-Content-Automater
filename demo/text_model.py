@@ -4,7 +4,8 @@ It fills in templates instead of calling an AI, so its answers are always
 the same for the same article. Posts it writes are canned, not AI output.
 """
 
-from studio.post_content import trim_words, word_count
+from demo.guides import demo_guide, sentences_of
+from studio.text_checks import trim_words, word_count
 from studio.text_models import TextModel
 
 MAX_HEADLINE_LENGTH = 90
@@ -13,16 +14,8 @@ DEMO_POINTS = 4
 MAX_POINT_LENGTH = 200
 # Short enough for one slide (studio/post_content.py asks for at most 32).
 MAX_POINT_WORDS = 28
-
-
-def sentences_of(text):
-    """Return the sentences of text, each ending with a full stop."""
-    sentences = []
-    for sentence in text.replace("\n", " ").split(". "):
-        sentence = sentence.strip().rstrip(".")
-        if sentence:
-            sentences.append(f"{sentence}.")
-    return sentences
+# Demo topics whose canned articles are lasting tips, rated as guides.
+EVERGREEN_DEMO_PRESETS = ["linux_tips"]
 
 
 def key_sentences(text):
@@ -60,6 +53,15 @@ def demo_takeaway(article, points):
     return ""
 
 
+def demo_caption(article):
+    """Return the article's text as the caption, crediting the source."""
+    return (
+        f"{article.text}\n\n"
+        f"Source: {article.source_name}, {article.url}\n"
+        "(Demo post: written from a template, not by an AI.)"
+    )
+
+
 class DemoTextModel(TextModel):
     """Writes and reviews posts from templates, without any AI."""
 
@@ -71,49 +73,70 @@ class DemoTextModel(TextModel):
         return "demo"
 
     def score_articles(self, articles, requirements):
-        """Give every article the same good scores, so the best-ranked wins."""
+        """Give every article the same good scores, so the best-ranked wins.
+
+        Canned tips are rated lasting (guides); canned news is not.
+        """
         scores = []
-        for number in range(1, len(articles) + 1):
+        for number, article in enumerate(articles, start=1):
+            lasting = 2
+            if article.preset in EVERGREEN_DEMO_PRESETS:
+                lasting = 5
             scores.append(
                 {
                     "number": number,
                     "relevance": 4,
                     "credibility": 4,
                     "novelty": 3,
+                    "usefulness": 4,
+                    "lasting": lasting,
                     "verifiable": True,
                 }
             )
         return scores
 
-    def write_post(self, article, requirements):
-        """Return a headline, key points and a caption that credits the source."""
-        headline = article.title[:MAX_HEADLINE_LENGTH]
-        caption = (
-            f"{article.text}\n\n"
-            f"Source: {article.source_name}, {article.url}\n"
-            "(Demo post: written from a template, not by an AI.)"
-        )
+    def write_post(self, article, requirements, post_format="news"):
+        """Return a headline, key points and a caption that credits the source.
+
+        A guide gets its kind's sheet, items or table (demo/guides.py)
+        instead of a figure.
+        """
         points = key_sentences(article.text)
-        return {
-            "headline": headline,
-            "points": points,
+        content = {
+            "headline": article.title[:MAX_HEADLINE_LENGTH],
+            "subhead": "",
+            "points": points[:3],
             "figure": demo_figure(article),
             "quote": {},
             "takeaway": demo_takeaway(article, points),
-            "caption": caption,
+            "guide_kind": "",
+            "sheet": [],
+            "items": [],
+            "table": {},
+            "caption": demo_caption(article),
         }
+        if post_format == "guide":
+            content["points"] = points[:1]
+            content["figure"] = {}
+            content.update(demo_guide(article))
+        return content
 
-    def correct_post(self, article, requirements, version, issues):
+    def correct_post(self, article, requirements, version, issues, post_format="news"):
         """Return the caption with the source link added if it was missing."""
         caption = version.caption
         if article.url not in caption:
             caption = f"{caption}\n\nSource: {article.source_name}, {article.url}"
         return {
             "headline": version.headline,
+            "subhead": version.subhead,
             "points": version.points,
             "figure": version.figure,
             "quote": version.quote,
             "takeaway": version.takeaway,
+            "guide_kind": version.guide_kind,
+            "sheet": version.sheet,
+            "items": version.items,
+            "table": version.table,
             "caption": caption,
         }
 

@@ -1,109 +1,33 @@
 """Choosing an article for a plan's topic: the quality gates in order."""
 
-from datetime import timedelta
-
 import pytest
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from core.errors import ProviderError
 from credentials.services import save_credential
 from demo.news_source import DemoNewsSource
 from demo.text_model import DemoTextModel
-from newsroom.ingest import url_fingerprint
 from newsroom.models import Article
 from newsroom.ranking import make_shortlist
 from newsroom.services import pick_article, record_article_use
+from newsroom.tests.selection import FixedRatings, good_model, store, topic_for
 from notifications.models import Notification
-from planning.models import ContentPlan, Topic
 from studio.models import Post
 from studio.runner import run_stage
 
-LONG_TEXT = "A careful report with names, numbers and dates. " * 10
-
-
-@pytest.fixture
-def plan(db):
-    """A saved plan belonging to a new user."""
-    user = get_user_model().objects.create_user(
-        email="ada@example.com", password="correct-horse-battery-staple"
-    )
-    return ContentPlan.objects.create(user=user, name="Tech news")
-
-
-def topic_for(plan, preset):
-    """Return a saved topic of plan following preset."""
-    return Topic.objects.create(plan=plan, name="Topic", preset=preset)
-
-
-class FixedRatings(DemoTextModel):
-    """A fake model that gives every shortlisted article the same ratings."""
-
-    def __init__(self, relevance, credibility, verifiable):
-        super().__init__(None, "")
-        self.rating = {
-            "relevance": relevance,
-            "credibility": credibility,
-            "novelty": 3,
-            "verifiable": verifiable,
-        }
-        self.seen = []
-
-    def score_articles(self, articles, requirements):
-        self.seen = list(articles)
-        ratings = []
-        for number in range(1, len(articles) + 1):
-            rating = dict(self.rating)
-            rating["number"] = number
-            ratings.append(rating)
-        return ratings
-
-
-def good_model():
-    """A fake model that rates everything good enough."""
-    return FixedRatings(relevance=4, credibility=4, verifiable=True)
-
-
-def store(preset, title, hours_ago, text=LONG_TEXT, tier="reputable"):
-    """Save an article directly, as ingest would."""
-    url = f"https://example.com/{preset}/{title.replace(' ', '-')}"
-    return Article.objects.create(
-        url_hash=url_fingerprint(url),
-        url=url,
-        title=title,
-        title_key=title.lower(),
-        source_name="Example",
-        source_tier=tier,
-        preset=preset,
-        published_at=timezone.now() - timedelta(hours=hours_ago),
-        text=text,
-        # Tests run in demo mode, which only uses demo articles.
-        is_demo=True,
-    )
-
-
-@pytest.fixture
-def no_sources(monkeypatch):
-    """Read no sources, so a test sees only the articles it stores itself."""
-    monkeypatch.setattr("newsroom.ingest.get_sources", empty_source_list)
-
-
-def empty_source_list(preset):
-    """Return no sources at all."""
-    return []
-
 
 def test_an_article_from_the_demo_source_is_picked(plan):
-    article = pick_article(plan, topic_for(plan, "ai_news"), good_model())
+    choice = pick_article(plan, topic_for(plan, "ai_news"), good_model())
 
-    assert article.preset == "ai_news"
+    assert choice.article.preset == "ai_news"
+    assert choice.format == "news"
 
 
 def test_a_plan_never_gets_the_same_article_twice(plan):
     topic = topic_for(plan, "ai_news")
     titles = []
     for _ in range(3):
-        article = pick_article(plan, topic, good_model())
+        article = pick_article(plan, topic, good_model()).article
         record_article_use(plan, article)
         titles.append(article.title)
 
@@ -124,14 +48,6 @@ def test_old_news_is_not_used(plan, no_sources):
     store("ai_news", "Old story", hours_ago=14 * 24)
 
     assert pick_article(plan, topic_for(plan, "ai_news"), good_model()) is None
-
-
-def test_evergreen_tips_never_go_stale(plan, no_sources):
-    store("linux_tips", "An old but useful tip", hours_ago=730 * 24)
-
-    article = pick_article(plan, topic_for(plan, "linux_tips"), good_model())
-
-    assert article.title == "An old but useful tip"
 
 
 def test_an_article_with_too_little_text_is_not_used(plan, no_sources):

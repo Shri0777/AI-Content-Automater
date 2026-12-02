@@ -10,6 +10,11 @@ const interTight = Inter_Tight({
   variable: "--font-inter-tight",
   subsets: ["latin"],
   weight: ["400", "500"],
+  // No <link rel="preload">: on pages that show only a loading state for a
+  // few seconds, Firefox warns the preloaded font "was not used". The font
+  // still loads with the stylesheet, and the size-matched fallback keeps
+  // the text from jumping when it swaps in.
+  preload: false,
 });
 
 export const metadata: Metadata = {

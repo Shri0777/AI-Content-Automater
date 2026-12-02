@@ -5,7 +5,7 @@ whether the post gets another correction round (studio/pipeline.py).
 from newsroom.presets import get_preset
 from studio.guards import LEAK_ISSUE, leaked_instructions
 from studio.models import Review
-from studio.post_content import layout_issues
+from studio.slide_checks import layout_issues
 from studio.verdicts import decide_verdict
 
 # A post is corrected at most this many times (so at most 3 versions).
@@ -23,9 +23,26 @@ def written_text(version):
     """Return every word of a version that people will read, as one text."""
     figure = version.figure or {}
     quote = version.quote or {}
-    parts = [version.headline, *version.points, version.caption, version.takeaway]
+    parts = [version.headline, version.subhead, *version.points, version.caption]
+    parts = parts + [version.takeaway]
     parts = parts + [figure.get("label", ""), quote.get("text", "")]
-    return " ".join(parts)
+    for item in version.sheet or []:
+        parts = parts + [item["term"], item["detail"]]
+    return " ".join(parts + guide_words(version))
+
+
+def guide_words(version):
+    """Return the words of a guide's items, steps and table."""
+    words = []
+    for item in version.items or []:
+        words = words + [item["name"], item["detail"], *item.get("checks", [])]
+        for chip in item.get("chips", []):
+            words = words + [chip["label"], chip["value"]]
+    table = version.table or {}
+    words = words + list(table.get("columns", []))
+    for row in table.get("rows", []):
+        words = words + list(row)
+    return words
 
 
 def save_review(post, version, result):
@@ -34,7 +51,7 @@ def save_review(post, version, result):
     A slide with too many words is a "major" issue (a rewrite); a post that
     leaked our prompts gets a blocker.
     """
-    issues = result["issues"] + layout_issues(version)
+    issues = result["issues"] + layout_issues(version, post.format)
     if leaked_instructions(written_text(version)):
         issues = issues + [LEAK_ISSUE]
     return Review.objects.create(

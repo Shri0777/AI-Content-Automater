@@ -8,25 +8,30 @@
 
 **A backend that runs a social media account on a schedule.** It finds
 real news on the topics you pick (34 built in, or your own with your own
-instructions), writes a post worth saving (a specific headline, 3 to 5 key
-points and a fuller caption, following [post_creation.md](post_creation.md))
+instructions), posts it only when it is clearly useful to readers, and
+otherwise makes a **guide** from an article that stays useful (a how-to or
+explainer turned into a list, steps, a reference sheet or a comparison
+table). It writes a post worth saving (a specific headline, a few key
+points or the guide's items, and a fuller caption, following [post_creation.md](post_creation.md))
 and a set of slides (one idea each, in your brand colour) with the AI models *you* choose, has an AI reviewer check it (with the final verdict
 decided by code), corrects it, and publishes through Buffer, X, LinkedIn or
 Facebook at the times you set: automatically, or after your approval.
 
-<img src="docs/images/demo-slides.png" alt="The first four slides of a demo post: a cover with the headline, the key number 120 shown big, then one key point per slide" width="720">
+<img src="docs/images/demo-slides.png" alt="Two demo posts: a news cover with the headline and the key number 120 shown big, its first key point, then a guide's cover and its reference sheet of tail commands" width="720">
 
-*The first slides of a demo post (fictional article): a cover, the key
-number, then one point per slide. All text is drawn by the app, so it is
+*Two demo posts (fictional articles): news, with the key number on the
+cover and one point per slide, and a guide drawn as a reference sheet, the
+slide people save (guides can also be one item or step per slide, or a
+comparison table). All text is drawn by the app, so it is
 always spelled right. There is no AI image unless a plan turns it on:
 readers trust posts less when they look AI-made. LinkedIn gets the slides
 as one document post; X, Facebook and Buffer get one square image.*
 
 ```mermaid
 flowchart LR
-    news["News feeds"] --> pick["Pick a good,<br/>fresh article"]
-    pick --> write["AI writes headline,<br/>key points, caption"]
-    write --> poster["Slides: cover, figure,<br/>one point each"]
+    news["News feeds"] --> pick["Pick useful fresh news,<br/>else a lasting guide"]
+    pick --> write["AI writes headline,<br/>points or guide items, caption"]
+    write --> poster["Slides: news at most 5,<br/>guides at most 10"]
     poster --> review["AI review,<br/>verdict by code"]
     review -->|fix, up to 2x| write
     review --> gate{"Auto-post gate<br/>(closed by default)"}

@@ -1,8 +1,12 @@
 """Choose readable slide colours from a plan's brand colour.
 
-The owner picks one background colour. Every other colour on a slide is
-chosen from it so that text always passes WCAG AA contrast (4.5 : 1), on any
-background: either white or black text always reaches at least 4.58 : 1.
+With the "brand" theme the owner's colour is the background. Every other
+colour on a slide is chosen from it so that text always passes WCAG AA
+contrast (4.5 : 1), on any background: either white or black text always
+reaches at least 4.58 : 1.
+
+With the "paper" theme the background is a light paper colour and the
+owner's colour becomes the accent, darkened just enough to stay readable.
 
 Contrast is worked out with the WCAG formula for relative luminance:
 https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio
@@ -12,6 +16,13 @@ from dataclasses import dataclass
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
+# The "paper" theme: a warm off-white background with near-black ink.
+PAPER = (244, 239, 230)
+INK = (24, 24, 27)
+# A brand colour this close to the ink (as dark as it) cannot stand out on
+# paper, so this warm terracotta is the accent instead.
+PAPER_ACCENT = (170, 64, 30)
+MIN_ACCENT_DISTANCE = 2.0
 # WCAG AA for normal-size text.
 MIN_CONTRAST = 4.5
 # Accent colours to try, in order of preference: the first one readable on
@@ -88,8 +99,33 @@ def accent_for(background, text):
     return text
 
 
-def palette_for(brand_colour):
-    """Return the slide colours for a "#RRGGBB" brand colour."""
+def readable_on(colour, background):
+    """Return colour, darkened step by step until it is readable on background."""
+    for share in [0, 0.15, 0.3, 0.45, 0.6, 0.75]:
+        candidate = blend(colour, BLACK, share)
+        if contrast_ratio(candidate, background) >= MIN_CONTRAST:
+            return candidate
+    return INK
+
+
+def paper_palette(brand_colour):
+    """Return the paper theme's colours: the brand colour as the accent,
+    unless it is too dark to tell apart from the text."""
+    accent = readable_on(hex_to_rgb(brand_colour), PAPER)
+    if contrast_ratio(accent, INK) < MIN_ACCENT_DISTANCE:
+        accent = PAPER_ACCENT
+    return Palette(
+        background=PAPER,
+        text=INK,
+        muted=muted_text(INK, PAPER),
+        accent=accent,
+    )
+
+
+def palette_for(brand_colour, theme="brand"):
+    """Return the slide colours for a "#RRGGBB" brand colour and a theme."""
+    if theme == "paper":
+        return paper_palette(brand_colour)
     background = hex_to_rgb(brand_colour)
     text = WHITE
     if contrast_ratio(BLACK, background) > contrast_ratio(WHITE, background):

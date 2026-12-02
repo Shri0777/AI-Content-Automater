@@ -29,6 +29,13 @@ DEFAULT_AI_LABEL = "Made with AI assistance."
 # chosen from it so they always stay readable (studio/palette.py).
 DEFAULT_BRAND_COLOUR = "#0E1634"
 
+# How the slides look: the brand colour as the background, or light paper
+# with the brand colour as the accent (studio/palette.py).
+SLIDE_THEME_CHOICES = [
+    ("brand", "Your colour as the background"),
+    ("paper", "Light paper, your colour for accents"),
+]
+
 # What happens to a post still waiting for approval when its time has passed.
 ON_MISSED_APPROVAL_CHOICES = [
     ("expire", "Drop it (old news loses its value)"),
@@ -57,8 +64,18 @@ class ContentPlan(models.Model):
     # cover is plain type unless the owner asks for AI artwork. With it off,
     # no image model is called and no image key is needed.
     ai_artwork_enabled = models.BooleanField(default=False)
-    # "#RRGGBB": the slides' background colour, the same on every post.
+    # When no news is good enough, make a guide from a lasting, useful
+    # article instead of skipping the post (newsroom/ranking.py).
+    evergreen_fallback = models.BooleanField(default=True)
+    # "#RRGGBB": the slides' background colour (or accent on paper), the same
+    # on every post.
     brand_colour = models.CharField(max_length=7, default=DEFAULT_BRAND_COLOUR)
+    slide_theme = models.CharField(
+        max_length=10, choices=SLIDE_THEME_CHOICES, default="brand"
+    )
+    # The account's name as readers know it, such as "@yourbrand", shown at
+    # the top of every slide. Blank shows nothing.
+    display_handle = models.CharField(max_length=31, blank=True)
     paused = models.BooleanField(default=False)
     # How long before the posting time a post starts being made. It leaves
     # time to approve it, so it is longer than the making itself needs.

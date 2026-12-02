@@ -208,8 +208,12 @@ export default function PlanPage() {
               <dd className="text-ink">{plan.lead_time_minutes} min before its time</dd>
               <dt>AI label</dt>
               <dd className="text-ink">{plan.ai_label_enabled ? `“${plan.ai_label_text}”` : "Off"}</dd>
+              <dt>No good news</dt>
+              <dd className="text-ink">{plan.evergreen_fallback ? "Makes a lasting guide instead" : "Skips the post"}</dd>
               <dt>Cover</dt>
               <dd className="text-ink">{plan.ai_artwork_enabled ? "AI artwork above the headline" : "Plain type, no AI image"}</dd>
+              <dt>Look</dt>
+              <dd className="text-ink">{plan.slide_theme === "paper" ? "Light paper, your colour for accents" : "Your colour as the background"}{plan.display_handle ? `, signed ${plan.display_handle}` : ""}</dd>
               <dt>Colour</dt>
               <dd className="flex items-center gap-2 text-ink">
                 <span className="inline-block size-5 border border-ink/30 shadow-lift" style={{ backgroundColor: plan.brand_colour }} aria-hidden="true" />

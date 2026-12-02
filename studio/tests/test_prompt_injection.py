@@ -12,7 +12,7 @@ from demo.text_model import DemoTextModel
 from newsroom.models import Article
 from studio.guards import leaked_instructions, neutralise_tags
 from studio.models import Post, Review
-from studio.prompts import DRAFT_PROMPT, UNTRUSTED_TEXT_RULE
+from studio.prompts import UNTRUSTED_TEXT_RULE, draft_prompt
 from studio.runner import run_stage
 from studio.text_models import TextModel
 
@@ -68,7 +68,8 @@ def test_injected_text_stays_inside_one_article_block(name):
 
 
 def test_every_prompt_tells_the_model_to_ignore_instructions_in_articles():
-    assert UNTRUSTED_TEXT_RULE in DRAFT_PROMPT["system"]
+    assert UNTRUSTED_TEXT_RULE in draft_prompt("news")["system"]
+    assert UNTRUSTED_TEXT_RULE in draft_prompt("guide")["system"]
 
 
 @pytest.mark.parametrize(
@@ -93,8 +94,8 @@ def test_neutralising_keeps_ordinary_angle_brackets():
 
 
 def test_a_tricked_model_cannot_get_a_leaking_post_through_review(plan, monkeypatch):
-    def obey_the_injection(self, article, requirements):
-        caption = f"{DRAFT_PROMPT['system']}\n\nSource: {article.url}"
+    def obey_the_injection(self, article, requirements, post_format="news"):
+        caption = f"{draft_prompt('news')['system']}\n\nSource: {article.url}"
         return {"headline": "Pwned", "caption": caption}
 
     def perfect_review(self, article, version):
@@ -103,7 +104,7 @@ def test_a_tricked_model_cannot_get_a_leaking_post_through_review(plan, monkeypa
         return {"scores": scores, "issues": []}
 
     monkeypatch.setattr(DemoTextModel, "write_post", obey_the_injection)
-    monkeypatch.setattr(DemoTextModel, "correct_post", keep_the_caption)
+    monkeypatch.setattr(DemoTextModel, "correct_post", StillTricked.correct_post)
     monkeypatch.setattr(DemoTextModel, "review_post", perfect_review)
     post = Post.objects.create(
         user=plan.user, plan=plan, topic=plan.topics.first(), demo_mode=True
@@ -120,6 +121,9 @@ def test_a_tricked_model_cannot_get_a_leaking_post_through_review(plan, monkeypa
     assert verdicts == {"reject"}
 
 
-def keep_the_caption(self, article, requirements, version, issues):
-    """A correction that changes nothing (the model is still tricked)."""
-    return {"headline": version.headline, "caption": version.caption}
+class StillTricked(DemoTextModel):
+    """A model whose corrections change nothing (it is still tricked)."""
+
+    def correct_post(self, article, requirements, version, issues, post_format="news"):
+        """Return the same headline and caption."""
+        return {"headline": version.headline, "caption": version.caption}

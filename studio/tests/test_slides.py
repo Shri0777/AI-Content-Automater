@@ -1,16 +1,9 @@
 """Slides look the same as the approved reference ("golden") images, keep
 their text inside the safe margin, and stay readable on any brand colour.
 
-The reference images live in studio/tests/golden/. After a deliberate
-change to the slide design, look at the new slides, then save them as the
-new references with:
-
-    UPDATE_GOLDEN_IMAGES=1 uv run pytest studio/tests/test_slides.py
+The reference images live in studio/tests/golden/; how to update them after
+a deliberate design change is in studio/tests/slide_helpers.py.
 """
-
-import os
-from io import BytesIO
-from pathlib import Path
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw
@@ -24,14 +17,14 @@ from studio.slides import (
     slide_plan,
     slides_to_pdf,
 )
+from studio.tests.slide_helpers import (
+    PORTRAIT,
+    SQUARE,
+    as_image,
+    matches_golden,
+    share_of_different_pixels,
+)
 
-GOLDEN_FOLDER = Path(__file__).parent / "golden"
-PORTRAIT = (1080, 1350)
-SQUARE = (1080, 1080)
-# A pixel counts as different if any colour channel moved more than this.
-PIXEL_TOLERANCE = 24
-# At most this share of pixels may differ (font smoothing can vary a little).
-MAX_DIFFERENT_SHARE = 0.002
 LONG_TEXT = (
     "A key point that keeps going far past the twenty-five words a slide is "
     "meant to hold, so the layout has to shrink the text and finally cut it "
@@ -47,6 +40,7 @@ def full_deck(brand="#0E1634"):
         headline="OpenAI cuts GPT API prices by 50%",
         palette=palette_for(brand),
         source_name="Example News",
+        handle="@examplenews",
         kicker="AI news",
         points=[
             "Input tokens now cost $1.25 per million, down from $2.50.",
@@ -77,41 +71,14 @@ def long_deck():
         figure={"value": "1,234,567,890.12", "label": LONG_TEXT, "compare": []},
         quote={"text": LONG_TEXT, "speaker": LONG_TEXT},
         takeaway=LONG_TEXT,
+        sheet=[{"term": LONG_TEXT[:40], "detail": LONG_TEXT}] * 8,
     )
-
-
-def as_image(png):
-    """Return PNG bytes as a Pillow RGB image."""
-    return Image.open(BytesIO(png)).convert("RGB")
-
-
-def mark_if_changed(value):
-    """Return 255 for a pixel that changed beyond the tolerance, else 0."""
-    return 255 if value > PIXEL_TOLERANCE else 0
-
-
-def share_of_different_pixels(first, second):
-    """Return the share (0 to 1) of pixels that differ beyond the tolerance."""
-    difference = ImageChops.difference(first, second).convert("L")
-    changed = difference.point(mark_if_changed)
-    return changed.histogram()[255] / (first.width * first.height)
-
-
-def matches_golden(image, name):
-    """Return True if image matches the reference image called name."""
-    golden_path = GOLDEN_FOLDER / f"{name}.png"
-    if os.environ.get("UPDATE_GOLDEN_IMAGES") == "1":
-        GOLDEN_FOLDER.mkdir(exist_ok=True)
-        image.save(golden_path)
-    golden = Image.open(golden_path).convert("RGB")
-    assert image.size == golden.size
-    return share_of_different_pixels(image, golden) <= MAX_DIFFERENT_SHARE
 
 
 def test_every_slide_matches_its_reference_image():
     slides = render_slides(full_deck(), *PORTRAIT)
 
-    assert len(slides) == 7
+    assert len(slides) == 5
     for number, png in enumerate(slides, start=1):
         assert matches_golden(as_image(png), f"slide_{number}"), number
 
@@ -126,9 +93,11 @@ def test_the_share_image_and_a_light_cover_match_their_references():
     assert matches_golden(light_cover, "cover_light_with_artwork")
 
 
+@pytest.mark.parametrize("post_format", ["news", "guide"])
 @pytest.mark.parametrize("size", [PORTRAIT, SQUARE, (1200, 675)])
-def test_all_text_stays_inside_the_safe_margin(size):
+def test_all_text_stays_inside_the_safe_margin(size, post_format):
     deck = long_deck()
+    deck.post_format = post_format
     background = deck.palette.background
     width, height = size
     # The text margin is a twelfth of the short side; allow 2 pixels of
@@ -143,25 +112,30 @@ def test_all_text_stays_inside_the_safe_margin(size):
         assert ImageChops.difference(image, plain).getbbox() is None
 
 
-def test_every_brand_colour_gives_readable_text():
+@pytest.mark.parametrize("theme", ["brand", "paper"])
+def test_every_brand_colour_gives_readable_text(theme):
     for red in range(0, 256, 51):
         for green in range(0, 256, 51):
             for blue in range(0, 256, 51):
-                palette = palette_for(f"#{red:02X}{green:02X}{blue:02X}")
+                palette = palette_for(f"#{red:02X}{green:02X}{blue:02X}", theme)
                 for colour in [palette.text, palette.muted, palette.accent]:
                     # WCAG AA for normal text.
                     assert contrast_ratio(colour, palette.background) >= 4.5
+
+
+def test_on_paper_the_accent_always_stands_out_from_the_text():
+    for brand in ["#0E1634", "#000000", "#1240E0", "#FFC400", "#FFFFFF"]:
+        palette = palette_for(brand, "paper")
+        assert contrast_ratio(palette.accent, palette.text) >= 2.0
 
 
 def test_slides_come_in_order_and_optional_ones_are_left_out():
     deck = full_deck()
 
     assert slide_plan(deck) == [
-        ("cover", 0),
         ("figure", 0),
         ("point", 1),
         ("point", 2),
-        ("point", 3),
         ("quote", 0),
         ("closing", 0),
     ]
@@ -174,6 +148,28 @@ def test_slides_come_in_order_and_optional_ones_are_left_out():
         "point",
         "point",
         "closing",
+    ]
+
+
+def test_news_never_has_more_than_five_slides():
+    deck = full_deck()
+    deck.points = deck.points * 3
+
+    assert len(slide_plan(deck)) == 5
+    deck.quote = {}
+    assert [kind for kind, _ in slide_plan(deck)].count("point") == 3
+
+
+def test_artwork_keeps_the_cover_and_the_figure_follows_it():
+    deck = full_deck()
+    deck.artwork = b"artwork"
+
+    assert slide_plan(deck) == [
+        ("cover", 0),
+        ("figure", 0),
+        ("point", 1),
+        ("quote", 0),
+        ("closing", 0),
     ]
 
 

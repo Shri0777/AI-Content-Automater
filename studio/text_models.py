@@ -23,13 +23,13 @@ from studio.model_outputs import (
 from studio.post_content import finished_post
 from studio.prompts import (
     ARTICLE_SCORES_PROMPT,
-    CORRECT_PROMPT,
-    DRAFT_PROMPT,
     IMAGE_PROMPT_PROMPT,
     MAX_ARTICLE_CHARACTERS,
     REPAIR_MESSAGE,
     REVIEW_PROMPT,
     SCORING_ARTICLE_CHARACTERS,
+    correct_prompt,
+    draft_prompt,
 )
 
 
@@ -81,17 +81,42 @@ def numbered_points(points):
 
 
 def describe_extras(version):
-    """Return the figure, quote and takeaway as lines for a prompt."""
+    """Return the figure, quote, takeaway and sheet as lines for a prompt."""
     figure = version.figure or {}
     quote = version.quote or {}
     lines = [
+        f"Subhead: {version.subhead or '(none)'}",
         f"Figure: {figure.get('value', '(none)')} {figure.get('label', '')}",
         f"Quote: {quote.get('text', '(none)')} {quote.get('speaker', '')}",
         f"Takeaway: {version.takeaway or '(none)'}",
     ]
     for bar in figure.get("compare") or []:
         lines.append(f"Figure bar: {bar['label']} = {bar['display']}")
-    return "\n".join(lines)
+    for item in version.sheet or []:
+        lines.append(f"Sheet: {item['term']} - {item['detail']}")
+    return "\n".join(lines + describe_guide(version))
+
+
+def describe_guide(version):
+    """Return a guide's kind, items or steps and table as lines for a prompt."""
+    if not version.guide_kind:
+        return []
+    lines = [f"Guide kind: {version.guide_kind}"]
+    for number, item in enumerate(version.items or [], start=1):
+        chips = []
+        for chip in item.get("chips", []):
+            chips.append(f"{chip['label']} {chip['value']}")
+        checks = "; ".join(item.get("checks", []))
+        lines.append(
+            f"Item {number}: {item['name']} - {item['detail']}"
+            f" [chips: {', '.join(chips) or 'none'}] [checks: {checks or 'none'}]"
+        )
+    table = version.table or {}
+    if table.get("columns"):
+        lines.append("Table columns: " + " | ".join(table["columns"]))
+    for row in table.get("rows", []):
+        lines.append("Table row: " + " | ".join(row))
+    return lines
 
 
 def describe_issues(issues):
@@ -161,7 +186,8 @@ class TextModel:
 
     def score_articles(self, articles, requirements):
         """Return one score dict per article: number, relevance, credibility,
-        novelty and verifiable. Numbers start at 1, in the order given."""
+        novelty, usefulness, lasting and verifiable. Numbers start at 1, in
+        the order given."""
         values = {
             "requirements": requirements or "(nothing specific)",
             "articles": numbered_articles(articles),
@@ -172,15 +198,16 @@ class TextModel:
             scores.append(dict(score))
         return scores
 
-    def write_post(self, article, requirements):
+    def write_post(self, article, requirements, post_format="news"):
         """Return the post's content (studio/post_content.py); the caption
-        credits the source."""
+        credits the source. post_format is "news" or "guide"."""
         values = article_values(article)
         values["requirements"] = requirements or "(nothing specific)"
-        result = self.ask_for_json(DRAFT_PROMPT, values, DraftOutput)
-        return finished_post(result, article)
+        prompt = draft_prompt(post_format)
+        result = self.ask_for_json(prompt, values, DraftOutput)
+        return finished_post(result, article, post_format)
 
-    def correct_post(self, article, requirements, version, issues):
+    def correct_post(self, article, requirements, version, issues, post_format="news"):
         """Return corrected content (as write_post) following the issues."""
         values = article_values(article)
         values["requirements"] = requirements or "(nothing specific)"
@@ -189,8 +216,9 @@ class TextModel:
         values["extras"] = describe_extras(version)
         values["caption"] = version.caption
         values["notes"] = describe_issues(issues)
-        result = self.ask_for_json(CORRECT_PROMPT, values, DraftOutput)
-        return finished_post(result, article)
+        prompt = correct_prompt(post_format)
+        result = self.ask_for_json(prompt, values, DraftOutput)
+        return finished_post(result, article, post_format)
 
     def write_image_prompt(self, article, headline):
         """Return a prompt for the image model. It asks for no written words."""
