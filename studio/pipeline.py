@@ -25,6 +25,7 @@ from planning.custom_topics import requirements_for
 from publishing.gate import check_auto_post
 from publishing.tasks import publish_post_task
 from studio.files import save_artwork
+from studio.guide_captions import post_caption
 from studio.models import PostVersion, Review
 from studio.posters import fit_artwork
 from studio.providers import get_image_model, get_text_model
@@ -109,7 +110,7 @@ def draft(post):
             sheet=written.get("sheet", []),
             items=written.get("items", []),
             table=written.get("table", {}),
-            caption=written["caption"],
+            caption=post_caption(post, written),
         )
     change_status(post, "imaging")
     return used
@@ -214,7 +215,7 @@ def save_correction(post, version, fixed):
         sheet=fixed.get("sheet", version.sheet),
         items=fixed.get("items", version.items),
         table=fixed.get("table", version.table),
-        caption=fixed["caption"],
+        caption=post_caption(post, fixed),
         image_prompt=version.image_prompt,
         artwork_path=version.artwork_path,
     )

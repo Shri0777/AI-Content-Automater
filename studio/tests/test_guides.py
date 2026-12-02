@@ -61,3 +61,23 @@ def test_a_plan_shows_whether_it_falls_back_to_guides(client, plan):
     detail = client.get(f"/api/v1/plans/{plan.id}/").json()
 
     assert detail["evergreen_fallback"] is True
+
+
+def test_a_guide_caption_repeats_its_list_and_can_end_with_keywords(client, plan):
+    plan.topics.all().delete()
+    Topic.objects.create(plan=plan, name="Linux tips", preset="linux_tips")
+    plan.caption_keywords = True
+    plan.save()
+
+    version = generate_detail(client, plan)["versions"][-1]
+
+    hook, listed, save, *ending = version["caption"].split("\n\n")
+    assert version["review"]["verdict"] == "pass"
+    assert "Demo post" in hook
+    count = len(version["items"]) or len(version["table"]["rows"])
+    assert len(listed.splitlines()) == count
+    assert listed.startswith("1. ")
+    assert save == "Save this for later."
+    assert ending[-2].startswith("Source: ")
+    assert ending[-1].startswith("[Linux tips, ")
+    assert version["headline"].startswith(f"{count} ")

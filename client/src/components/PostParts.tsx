@@ -18,6 +18,8 @@ const SCORE_NAMES: Record<string, string> = {
   safety: "Safe to post",
   shareability: "Worth sending to a colleague",
 };
+// A guide's sixth score asks whether someone would save it to use again.
+const GUIDE_SCORE_NAMES: Record<string, string> = { ...SCORE_NAMES, shareability: "Worth saving to use again" };
 
 const VERDICTS: Record<Review["verdict"], string> = {
   pass: "Passed the check",
@@ -31,7 +33,7 @@ const VERDICT_LOOK: Record<Review["verdict"], { tone: string; icon: IconName }> 
   reject: { tone: "text-danger bg-danger/10", icon: "close" },
 };
 
-export function ReviewPanel({ review, yourWords = false }: { review: Review | null; yourWords?: boolean }) {
+export function ReviewPanel({ review, yourWords = false, guide = false }: { review: Review | null; yourWords?: boolean; guide?: boolean }) {
   if (!review) {
     return (
       <p className="flex items-start gap-2.5">
@@ -52,7 +54,7 @@ export function ReviewPanel({ review, yourWords = false }: { review: Review | nu
         <p className="text-ink tabular-nums">{total} of 30</p>
       </div>
       <dl className="mt-5 flex flex-col gap-2.5">
-        {Object.entries(SCORE_NAMES).map(([key, label], row) => {
+        {Object.entries(guide ? GUIDE_SCORE_NAMES : SCORE_NAMES).map(([key, label], row) => {
           const score = review.scores[key] ?? 0;
           return (
             <div key={key} className="grid grid-cols-[1fr_auto] items-center gap-4">

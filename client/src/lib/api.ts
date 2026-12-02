@@ -217,6 +217,7 @@ export type PlanInput = {
   brand_colour?: string;
   slide_theme?: "brand" | "paper";
   display_handle?: string;
+  caption_keywords?: boolean;
   lead_time_minutes: number;
   max_lateness_minutes: number;
   on_missed_approval: "expire" | "hold";

@@ -158,7 +158,7 @@ class ArticleScoresOutput(serializers.Serializer):
 
 
 class ReviewOutput(serializers.Serializer):
-    """The answer to REVIEW_PROMPT."""
+    """The answer to a review prompt (studio/prompts.py, review_prompt)."""
 
     scores = ScoresOutput()
     issues = IssueOutput(many=True)

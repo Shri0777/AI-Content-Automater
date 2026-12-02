@@ -26,10 +26,10 @@ from studio.prompts import (
     IMAGE_PROMPT_PROMPT,
     MAX_ARTICLE_CHARACTERS,
     REPAIR_MESSAGE,
-    REVIEW_PROMPT,
     SCORING_ARTICLE_CHARACTERS,
     correct_prompt,
     draft_prompt,
+    review_prompt,
 )
 
 
@@ -228,13 +228,18 @@ class TextModel:
         return result["prompt"]
 
     def review_post(self, article, version):
-        """Return {"scores": {...}, "issues": [...]} for a written version."""
+        """Return {"scores": {...}, "issues": [...]} for a written version.
+
+        A guide (it has a guide_kind) is reviewed with the guide prompt.
+        """
         values = article_values(article)
         values["headline"] = version.headline
         values["points"] = numbered_points(version.points)
         values["extras"] = describe_extras(version)
         values["caption"] = version.caption
-        result = self.ask_for_json(REVIEW_PROMPT, values, ReviewOutput)
+        post_format = "guide" if version.guide_kind else "news"
+        prompt = review_prompt(post_format)
+        result = self.ask_for_json(prompt, values, ReviewOutput)
         issues = []
         for issue in result["issues"]:
             issues.append(dict(issue))

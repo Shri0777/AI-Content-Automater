@@ -4,7 +4,7 @@ It fills in templates instead of calling an AI, so its answers are always
 the same for the same article. Posts it writes are canned, not AI output.
 """
 
-from demo.guides import demo_guide, sentences_of
+from demo.guides import DEMO_NOTE, demo_guide, sentences_of
 from studio.text_checks import trim_words, word_count
 from studio.text_models import TextModel
 
@@ -56,9 +56,7 @@ def demo_takeaway(article, points):
 def demo_caption(article):
     """Return the article's text as the caption, crediting the source."""
     return (
-        f"{article.text}\n\n"
-        f"Source: {article.source_name}, {article.url}\n"
-        "(Demo post: written from a template, not by an AI.)"
+        f"{article.text}\n\nSource: {article.source_name}, {article.url}\n{DEMO_NOTE}"
     )
 
 
@@ -98,8 +96,9 @@ class DemoTextModel(TextModel):
     def write_post(self, article, requirements, post_format="news"):
         """Return a headline, key points and a caption that credits the source.
 
-        A guide gets its kind's sheet, items or table (demo/guides.py)
-        instead of a figure.
+        A guide gets its kind's sheet, items or table, a cover that counts
+        them and a hook line as its caption (demo/guides.py) instead of a
+        figure.
         """
         points = key_sentences(article.text)
         content = {

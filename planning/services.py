@@ -101,6 +101,7 @@ def save_new_plan(user, details):
         brand_colour=details["brand_colour"].upper(),
         slide_theme=details["slide_theme"],
         display_handle=handle_with_at(details["display_handle"]),
+        caption_keywords=details["caption_keywords"],
         lead_time_minutes=details["lead_time_minutes"],
         max_lateness_minutes=details["max_lateness_minutes"],
         on_missed_approval=details["on_missed_approval"],

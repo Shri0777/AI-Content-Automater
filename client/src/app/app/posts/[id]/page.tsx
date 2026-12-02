@@ -312,7 +312,7 @@ export default function PostPage() {
           {post.status === "awaiting_approval" && !editing && <Decision post={post} onChange={setPost} />}
           <section aria-labelledby="check">
             <SectionHeading id="check" icon="review">The check</SectionHeading>
-            <div className="mt-5"><ReviewPanel review={version?.review ?? null} yourWords={version?.edited_by_user} /></div>
+            <div className="mt-5"><ReviewPanel review={version?.review ?? null} yourWords={version?.edited_by_user} guide={post.format === "guide"} /></div>
           </section>
           {post.publications.length > 0 && (
             <section aria-labelledby="where">

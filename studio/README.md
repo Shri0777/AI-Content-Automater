@@ -16,7 +16,9 @@ post waits for the user's approval.
 | `model_outputs.py` | Serializers that check the text model's JSON answers, exactly like API input is checked. |
 | `models.py` | `Post` (its `format`, news or guide, and `final_version()`: the best-reviewed version, used for showing and publishing), `PostVersion` (a guide's `guide_kind` and its `sheet`, `items` or `table` among its words), `Review` and `GenerationStep` (one row per stage run: the audit trail). |
 | `figure_slides.py` | `draw_figure_cover`: a news cover led by its one number (the headline as the title, the number big, what it means, and before-and-after bars when the article gives both). |
+| `cover_checks.py` | `cover_issues`: a guide's cover checked in plain code: its number must be the number of items, steps, lines or rows the guide shows after checking (a list, steps or sheet cover must have one), and "free" only when the article says free, $0 or no cost. Each problem is a major issue (a rewrite). |
 | `guide_content.py` | `guide_fields`: a guide's kind and content checked against the article in plain code: sheet terms, list item names and table cells must be copied from it, chip values and the numbers in steps must be its own; what it does not back is dropped. |
+| `guide_captions.py` | `post_caption`: a guide's caption built in plain code from the model's hook line and hashtags plus the checked items as a numbered list, "Save this for later." and the source, with an optional keyword list (the plan's `caption_keywords`). Building it again gives the same caption. |
 | `guide_slides.py` | `guide_plan` (a guide's slides by kind, at most 10: one per list item or step, a sheet over up to 3 slides, a table over up to 2, then tips and the closing slide), `share_slide` (a guide's one square image) and `draw_list_item` and `draw_step`. |
 | `item_parts.py` | The proof chips ("Stars 82.8k") of a list item and the ticked checklist of a step. |
 | `fonts/` | Inter, the open-licence font all slide text is drawn in (licence in `fonts/OFL.txt`). |
@@ -27,10 +29,10 @@ post waits for the user's approval.
 | `post_content.py` | `finished_post`: the text model's answer checked against the article in plain code (a quote must be word for word in the article and a figure must use its numbers, or they are dropped; a guide's parts are checked by `guide_content.py`; text is shortened at a word). |
 | `posters.py` | Drawing helpers shared by the slides: `font_of` (Inter, regular or bold), `wrap_text`, `fit_lines`, `fit_text`, `fit_artwork` and `draw_abstract_artwork`. |
 | `public_links.py` | `make_public_poster_url` and `read_public_poster`: signed, login-free poster links that stop working after 7 days, for services that download images themselves (Buffer). |
-| `prompts.py` | The versioned instructions sent to the text model, with separate shapes for news and guides (`draft_prompt`, `correct_prompt`). Article text is always wrapped in `<article>` tags and treated as untrusted. |
+| `prompts.py` | The versioned instructions sent to the text model, with separate shapes for news and guides (`draft_prompt`, `correct_prompt`), and a review prompt per format (`review_prompt`: the sixth score asks whether news is worth sending to a colleague, or a guide worth saving). Article text is always wrapped in `<article>` tags and treated as untrusted. |
 | `providers.py` | `get_text_model`, `get_image_model` and `get_provider`: the right provider class for a saved credential. |
 | `retention.py` | `expire_old_images` (deletes poster, slide and artwork files after each user's retention days; the words stay) and `delete_old_steps` (pipeline records older than 90 days). |
-| `reviewing.py` | `save_review` (the AI review plus our own checks: layout issues and leaked instructions) and `should_correct` (another round only while the score improves). |
+| `reviewing.py` | `save_review` (the AI review plus our own checks: layout issues, a guide's cover and leaked instructions) and `should_correct` (another round only while the score improves). |
 | `sheet_slides.py` | `draw_sheet`: one slide of a guide's reference sheet, 8 numbered lines a slide (each term in the accent colour with what it does), every slide in the same size. |
 | `slide_checks.py` | `layout_issues`: a "major" issue for each slide with too many words, for news without key points, and for a guide with fewer than 3 sheet lines, items, steps or table rows; it sends the post back for a rewrite. |
 | `runner.py` | `run_stage()`: runs the stage for a post's status, saves a `GenerationStep` (models, prompt versions, tokens) and handles each kind of failure. |
@@ -44,7 +46,7 @@ post waits for the user's approval.
 | `text_checks.py` | Text helpers the plain-code checks share: `trim_words`, `word_count`, `numbers_in`, `comparable` and `found_in` (is this text in the article?). |
 | `text_models.py` | `TextModel`, the base class every text provider follows (`score_articles`, `write_post`, `correct_post`, `write_image_prompt`, `review_post`). Providers only write `ask()`; prompting, reading and checking JSON, and one repair round live here. |
 | `urls.py` | `/api/v1/plans/<id>/generate-now/`, `/api/v1/posts/...` (list, detail and `PATCH` to edit, `approve/`, `reject/`, `poster/`, `slides/<n>/`) and `/api/v1/public/posters/<signed link>.png`. |
-| `verdicts.py` | `decide_verdict`: fixed rules turn the AI's scores and issues into pass, revise or reject; strict topics (layoffs, hiring, Linux tips) need perfect grounding and safety; a "major" issue from our own checks means revise. Six scores, including shareability. Tested over every combination of scores. |
+| `verdicts.py` | `decide_verdict`: fixed rules turn the AI's scores and issues into pass, revise or reject; strict topics (layoffs, hiring, Linux tips) need perfect grounding and safety; a "major" issue from our own checks means revise. Six scores, including shareability (for a guide: worth saving). Tested over every combination of scores. |
 | `visuals.py` | `save_visuals`: draws and saves a version's slides and share image in the plan's colours; used by the pipeline, corrections and the owner's edits. |
 | `views.py` | Thin API classes. |
 

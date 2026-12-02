@@ -71,6 +71,7 @@ export default function NewPlanPage() {
   const [mode, setMode] = useState<"manual" | "auto">("manual");
   const [artwork, setArtwork] = useState(false);
   const [guides, setGuides] = useState(true);
+  const [keywords, setKeywords] = useState(false);
   const [colour, setColour] = useState("#0E1634");
   const [theme, setTheme] = useState<"brand" | "paper">("brand");
   const [rules, setRules] = useState<ScheduleRule[]>([]);
@@ -104,6 +105,7 @@ export default function NewPlanPage() {
         approval_mode: mode,
         ai_artwork_enabled: artwork,
         evergreen_fallback: guides,
+        caption_keywords: keywords,
         brand_colour: colour.toUpperCase(),
         slide_theme: theme,
         display_handle: String(form.get("display_handle") ?? "").trim(),
@@ -151,7 +153,8 @@ export default function NewPlanPage() {
           <Step number={2} title="Topics">
             {catalogue ? <TopicPicker catalogue={catalogue} topics={topics} onChange={setTopics} /> : <Loading />}
             <div className="mt-6">
-              <Choice name="evergreen_fallback" value="on" checked={guides} onChange={() => setGuides(!guides)} title="When no news is worth posting, make a guide instead" hint="News is only posted when it clearly matters to readers. Otherwise a lasting how-to or explainer becomes a reference sheet people save. Off: the post is skipped." />
+              <Choice name="evergreen_fallback" value="on" checked={guides} onChange={() => setGuides(!guides)} title="When no news is worth posting, make a guide instead" hint="News is only posted when it clearly matters to readers. Otherwise a lasting how-to or explainer becomes a guide people save: a list, steps, a reference sheet or a comparison. Off: the post is skipped." />
+              <Choice name="caption_keywords" value="on" checked={keywords} onChange={() => setKeywords(!keywords)} title="End guide captions with a keyword list" hint="The topic and the guide's names in brackets, for Instagram search, as some creators do. Off by default: no one has shown it helps." />
             </div>
           </Step>
           <Step number={3} title="Post to" as="fieldset">

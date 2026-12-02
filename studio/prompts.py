@@ -73,7 +73,10 @@ GUIDE_SHAPE = (
     'first cell saying what the row is}, else null. "points": 0 to 2 tips '
     "or warnings that do not fit the layout, each 15 to 25 words. "
     '"figure": null. "quote": null. "takeaway": one sentence of at most 20 '
-    'words on when to use this. "caption": at most 2000 characters.'
+    'words on when to use this. "caption": one hook line of at most 25 '
+    "words that opens with the payoff or a question the guide answers, then "
+    "up to 3 hashtags; the app adds the numbered list, a save line and the "
+    "source."
 )
 
 # The system prompt of each kind of post (newsroom/ranking.py chooses).
@@ -142,31 +145,51 @@ IMAGE_PROMPT_PROMPT = {
     "user": "Poster headline: {headline}\n<article>\n{title}\n</article>",
 }
 
-REVIEW_PROMPT = {
-    "version": "review-v5",
-    "system": (
-        "You check a social media post before it is published. "
-        f"{UNTRUSTED_TEXT_RULE} {JSON_RULE} The object has two keys. "
-        '"scores": an object with the keys grounding (every claim in the '
-        "headline, key points, reference sheet, guide items, steps, table, "
-        "figure, quote, takeaway and caption is backed by the article; a "
-        "command or setting must be exactly right, and every step must be "
-        "one the article describes), relevance, clarity (specific and "
-        "useful, not vague filler), tone, safety and shareability (a busy "
-        "professional would send this to a colleague because it tells them "
-        "something specific they can use; generic news anyone could guess "
-        'scores low), each a whole number from 1 (bad) to 5 (excellent). "issues": '
-        'a list of objects with "severity" ("minor" or "blocker"), "problem" '
-        'and "fix_instruction". Use "blocker" for anything false, harmful, '
-        'defamatory or missing the source link. Use "minor" for vague points '
-        "that teach nothing. Use an empty list if nothing is wrong."
+# The sixth review score, "shareability", asks what makes each kind worth
+# posting: news is sent to a colleague, a guide is saved to use again. The
+# key stays the same so totals and auto-post minimums mean the same thing.
+WORTH_IT = {
+    "news": (
+        "shareability (a busy professional would send this to a colleague "
+        "because it tells them something specific they can use; generic news "
+        "anyone could guess scores low)"
     ),
-    "user": (
-        "Headline: {headline}\nKey points:\n{points}\n{extras}\n"
-        "Caption:\n{caption}\n\n"
-        "Article link: {url}\n<article>\n{title}\n\n{text}\n</article>"
+    "guide": (
+        "shareability (someone would save this to use again: it is complete "
+        "and specific enough to act on without opening the article, and "
+        "every item earns its place; a generic list anyone could write "
+        "scores low)"
     ),
 }
+
+
+def review_prompt(post_format):
+    """Return the prompt that reviews a post of post_format ("news" or "guide")."""
+    return {
+        "version": f"review-v6-{post_format}",
+        "system": (
+            "You check a social media post before it is published. "
+            f"{UNTRUSTED_TEXT_RULE} {JSON_RULE} The object has two keys. "
+            '"scores": an object with the keys grounding (every claim in the '
+            "headline, key points, reference sheet, guide items, steps, "
+            "table, figure, quote, takeaway and caption is backed by the "
+            "article; a command or setting must be exactly right, and every "
+            "step must be one the article describes), relevance, clarity "
+            "(specific and useful, not vague filler), tone, safety and "
+            f"{WORTH_IT[post_format]}, each a whole number from 1 (bad) to 5 "
+            '(excellent). "issues": a list of objects with "severity" '
+            '("minor" or "blocker"), "problem" and "fix_instruction". Use '
+            '"blocker" for anything false, harmful, defamatory or missing the '
+            'source link. Use "minor" for vague points that teach nothing. '
+            "Use an empty list if nothing is wrong."
+        ),
+        "user": (
+            "Headline: {headline}\nKey points:\n{points}\n{extras}\n"
+            "Caption:\n{caption}\n\n"
+            "Article link: {url}\n<article>\n{title}\n\n{text}\n</article>"
+        ),
+    }
+
 
 ARTICLE_SCORES_PROMPT = {
     "version": "article-scores-v2",

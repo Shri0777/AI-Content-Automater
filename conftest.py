@@ -5,6 +5,7 @@ can be requested by a test simply by naming it as a parameter.
 """
 
 import pytest
+from celery._state import _set_task_join_will_block
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
@@ -21,6 +22,18 @@ def clear_cache_between_tests():
 def temporary_media_folder(settings, tmp_path):
     """Save generated files (such as posters) in a throwaway folder."""
     settings.MEDIA_ROOT = tmp_path / "media"
+
+
+@pytest.fixture(autouse=True)
+def reset_celery_join_guard():
+    """Clear Celery's "inside a task" flag before each test.
+
+    Tests run tasks eagerly, and Celery keeps that flag in one global, not
+    one per thread: when two test threads queue tasks at once, one can put
+    back the other's "on" value, and a later test's result.get() then fails
+    with "Never call result.get() within a task!".
+    """
+    _set_task_join_will_block(False)
 
 
 @pytest.fixture

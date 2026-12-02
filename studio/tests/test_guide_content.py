@@ -213,3 +213,30 @@ def test_a_models_list_guide_is_read_checked_and_kept():
     assert content["guide_kind"] == "list"
     assert len(content["items"]) == 3
     assert content["points"] == []
+
+
+class RecordsTheReview(TextModel):
+    """A text model that gives a clean review and keeps the prompt it got."""
+
+    def ask(self, system, messages):
+        """Return six good scores and no issues, as JSON."""
+        self.system = system
+        names = ["grounding", "relevance", "clarity", "tone", "safety"]
+        scores = dict.fromkeys(names + ["shareability"], 5)
+        return json.dumps({"scores": scores, "issues": []})
+
+
+def test_a_guide_is_reviewed_on_whether_someone_would_save_it():
+    model = RecordsTheReview(SimpleNamespace(adapter="test", model_name="t"), "key")
+    guide = version_of("list", items=[item("Kooha")])
+    news = version_of("")
+    for version in [guide, news]:
+        version.caption = "Three free recorders."
+        version.quote = {}
+
+    model.review_post(ARTICLE, guide)
+    guide_system = model.system
+    model.review_post(ARTICLE, news)
+
+    assert "someone would save this to use again" in guide_system
+    assert "send this to a colleague" in model.system

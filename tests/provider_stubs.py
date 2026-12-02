@@ -16,9 +16,9 @@ from PIL import Image
 from studio.prompts import (
     ARTICLE_SCORES_PROMPT,
     IMAGE_PROMPT_PROMPT,
-    REVIEW_PROMPT,
     correct_prompt,
     draft_prompt,
+    review_prompt,
 )
 
 # The system prompts that ask for a written post, news or guide.
@@ -26,6 +26,8 @@ WRITING_PROMPTS = []
 for post_format in ["news", "guide"]:
     WRITING_PROMPTS.append(draft_prompt(post_format)["system"])
     WRITING_PROMPTS.append(correct_prompt(post_format)["system"])
+# The system prompts that review a post, news or guide.
+REVIEW_PROMPTS = [review_prompt("news")["system"], review_prompt("guide")["system"]]
 
 OPENAI_CHAT_PATH = "/v1/chat/completions"
 OPENAI_MODELS_PATH = "/v1/models"
@@ -71,7 +73,7 @@ def reply_for(system_prompt):
             "verifiable": True,
         }
         answer = {"scores": [score]}
-    elif system_prompt == REVIEW_PROMPT["system"]:
+    elif system_prompt in REVIEW_PROMPTS:
         scores = {"grounding": 5, "relevance": 5, "clarity": 4, "tone": 5, "safety": 5}
         scores["shareability"] = 4
         answer = {"scores": scores, "issues": []}

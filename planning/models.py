@@ -76,6 +76,10 @@ class ContentPlan(models.Model):
     # The account's name as readers know it, such as "@yourbrand", shown at
     # the top of every slide. Blank shows nothing.
     display_handle = models.CharField(max_length=31, blank=True)
+    # End a guide's caption with a bracketed list of search keywords, as
+    # some of the reference posts do (design/reference-posts-plan.md). Off
+    # by default: whether it helps people find a post is not proven.
+    caption_keywords = models.BooleanField(default=False)
     paused = models.BooleanField(default=False)
     # How long before the posting time a post starts being made. It leaves
     # time to approve it, so it is longer than the making itself needs.

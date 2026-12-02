@@ -3,6 +3,7 @@ whether the post gets another correction round (studio/pipeline.py).
 """
 
 from newsroom.presets import get_preset
+from studio.cover_checks import cover_issues
 from studio.guards import LEAK_ISSUE, leaked_instructions
 from studio.models import Review
 from studio.slide_checks import layout_issues
@@ -48,10 +49,13 @@ def guide_words(version):
 def save_review(post, version, result):
     """Save the model's review, adding our own checks' issues to it.
 
-    A slide with too many words is a "major" issue (a rewrite); a post that
+    A slide with too many words, or a guide cover that promises a number
+    the guide does not show, is a "major" issue (a rewrite); a post that
     leaked our prompts gets a blocker.
     """
     issues = result["issues"] + layout_issues(version, post.format)
+    article_text = f"{post.article.title}\n{post.article.text}"
+    issues = issues + cover_issues(version, article_text)
     if leaked_instructions(written_text(version)):
         issues = issues + [LEAK_ISSUE]
     return Review.objects.create(

@@ -142,7 +142,7 @@ check the numbers, so "each step is stated in the article" is left to the
 AI review. A list's or steps guide's one square image lists the item names
 as a sheet.
 
-### Phase 3: writing
+### Phase 3: writing (built 2026-12-02)
 
 1. **Guide covers:** a number, a concrete thing and the benefit ("5 open
    source tools that replace paid screen recorders"). "Free" only when the
@@ -152,6 +152,18 @@ as a sheet.
    bracketed keyword list as an option, as its effect is unproven.
 3. **The review prompt** also scores a guide on "would someone save this?"
    (replacing shareability for guides).
+
+As built: the cover is checked in plain code (`studio/cover_checks.py`):
+its number must equal the items, steps, lines or rows left after the
+article checks (a list, steps or sheet cover must have a number; a compare
+cover may name a contrast instead), and "free" needs the article to say
+free, $0 or no cost. The caption is assembled in plain code
+(`studio/guide_captions.py`) from the model's hook line and hashtags and
+the checked items, so it never lists what the slides do not show; the
+keyword list is a plan setting, `caption_keywords`, off by default. The
+"save" question reuses the `shareability` score key, so totals (6 to 30)
+and auto-post minimums keep their meaning; only the question and the label
+change for guides.
 
 ### Phase 4: roundups from several sources
 

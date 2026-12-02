@@ -1576,6 +1576,9 @@ components:
         display_handle:
           type: string
           readOnly: true
+        caption_keywords:
+          type: boolean
+          readOnly: true
         paused:
           type: boolean
           readOnly: true
@@ -1619,6 +1622,7 @@ components:
       - approval_mode
       - auto_post_min_score
       - brand_colour
+      - caption_keywords
       - created_at
       - display_handle
       - evergreen_fallback
@@ -1674,6 +1678,9 @@ components:
             pattern: ^@?[A-Za-z0-9._]{1,30}$
           - type: string
             maxLength: 0
+        caption_keywords:
+          type: boolean
+          default: false
         lead_time_minutes:
           type: integer
           maximum: 1440

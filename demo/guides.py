@@ -14,6 +14,11 @@ DEMO_GUIDE_KINDS = ["list", "steps", "compare", "sheet"]
 TERM_WORDS = 4
 DETAIL_WORDS = 10
 CELL_WORDS = 4
+# What a demo guide's cover counts ("4 steps: ..."), as a real cover must
+# (studio/cover_checks.py).
+COVER_NOUNS = {"list": "picks", "steps": "steps", "sheet": "lines", "compare": "pairs"}
+COVER_TITLE_WORDS = 10
+DEMO_NOTE = "(Demo post: written from a template, not by an AI.)"
 
 
 def sentences_of(text):
@@ -83,8 +88,15 @@ def demo_table(sheet):
     return {"columns": ["It starts", "And goes on"], "rows": rows}
 
 
+def demo_cover(article, kind, count):
+    """Return a cover that counts what the guide shows: "4 steps: <title>"."""
+    title = " ".join(article.title.split()[:COVER_TITLE_WORDS])
+    return f"{count} {COVER_NOUNS[kind]}: {title}"
+
+
 def demo_guide(article):
-    """Return a demo guide's kind and its sheet, items or table."""
+    """Return a demo guide's kind, its sheet, items or table, a cover that
+    counts them and a hook line (studio/guide_captions.py adds the rest)."""
     kind = demo_kind(article)
     sheet = demo_sheet(article)
     fields = {"guide_kind": kind, "sheet": [], "items": [], "table": {}}
@@ -94,4 +106,8 @@ def demo_guide(article):
         fields["table"] = demo_table(sheet)
     else:
         fields["items"] = demo_items(sheet, kind)
+    rows = fields["table"].get("rows", [])
+    count = len(fields["sheet"] or fields["items"] or rows)
+    fields["headline"] = demo_cover(article, kind, count)
+    fields["caption"] = f"{article.title}. {DEMO_NOTE}"
     return fields

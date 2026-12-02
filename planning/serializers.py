@@ -131,6 +131,7 @@ class PlanSerializer(serializers.ModelSerializer):
             "brand_colour",
             "slide_theme",
             "display_handle",
+            "caption_keywords",
             "paused",
             "lead_time_minutes",
             "max_lateness_minutes",
@@ -167,6 +168,8 @@ class PlanCreateSerializer(serializers.Serializer):
     display_handle = serializers.RegexField(
         r"^@?[A-Za-z0-9._]{1,30}$", required=False, allow_blank=True, default=""
     )
+    # End guide captions with a bracketed keyword list (unproven, so off).
+    caption_keywords = serializers.BooleanField(default=False)
     # Start making a post this long before its time (15 minutes to 1 day).
     lead_time_minutes = serializers.IntegerField(
         min_value=15, max_value=1440, default=60

@@ -99,6 +99,8 @@ export type Plan = {
   slide_theme: "brand" | "paper";
   /** Shown at the top of every slide, such as "@yourbrand" ("" for none). */
   display_handle: string;
+  /** End guide captions with a bracketed keyword list (off by default; unproven). */
+  caption_keywords: boolean;
   paused: boolean;
   lead_time_minutes: number;
   max_lateness_minutes: number;

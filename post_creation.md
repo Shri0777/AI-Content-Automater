@@ -132,12 +132,26 @@ cell that is not copied from the article is dropped, and so is a chip whose
 value is not the article's, or a step with a number the article does not
 give. Whether each step is really stated in the article is left to the AI
 review. A slide with too many words, or a guide with fewer than 3 sheet
-lines, items, steps or table rows, sends the post back for a rewrite. The AI review also scores **shareability**: would a
-busy professional send this to a colleague?
+lines, items, steps or table rows, sends the post back for a rewrite. So
+does a guide cover whose number is not the number of items the guide shows
+after that checking, a list, steps or sheet cover with no number, and a
+cover that says "free" when the article does not say free, $0 or no cost
+(studio/cover_checks.py). The cover's number may be in figures below 1,000
+("7 tools") or in words ("Twenty-five shortcuts", "A dozen tools"); a lone
+"one" is not read as a count, since covers use it as a word ("one place"). The AI review also scores **shareability**: for
+news, would a busy professional send this to a colleague? For a guide,
+would someone save it to use again?
 
-**The caption** goes deeper: what happened, why it matters and to whom,
-what to do about it, then one specific question that invites replies (sends
-and replies are what platforms reward), then the source link.
+**The caption** of a news post goes deeper: what happened, why it matters
+and to whom, what to do about it, then one specific question that invites
+replies (sends and replies are what platforms reward), then the source
+link. A guide's caption repeats the list, as the reference posts do: the
+AI writes one hook line and up to 3 hashtags, and plain code adds the
+numbered list (one line an item, from the checked items, so it never lists
+something the slides do not show), "Save this for later.", the hashtags and
+the source (studio/guide_captions.py). A plan can also end guide captions
+with a bracketed keyword list (the topic's name and the items' names) for
+Instagram search; it is off by default because its effect is unproven.
 
 <!-- rules:start -->
 Write for a curious professional who will only save or share a post that
@@ -148,7 +162,7 @@ The post is a set of slides people swipe through, plus a caption. A news
 slide is read in about two seconds, so it holds one idea in few words. A
 guide's slides are scanned and saved, so they may be denser.
 There are two kinds of post: news and guides. Follow the part for the kind
-you are asked to write; the caption rules apply to both.
+you are asked to write; the headline and takeaway rules apply to both.
 
 Headline (the cover slide), for both kinds:
 - At most 12 words and 80 characters, in plain words.
@@ -212,7 +226,7 @@ Takeaway (the closing slide):
 - One sentence of at most 20 words. News: why it matters, or what to do
   next. Guide: when to use what it shows.
 
-Caption:
+News caption:
 - Open with one line that says why this matters to the reader.
 - Then short paragraphs: what happened or what the guide teaches (with the
   specifics), why it matters, who is affected, and one practical takeaway
@@ -227,6 +241,16 @@ Caption:
   likes, shares or follows.
 - At most 3 relevant hashtags, after the question, before the source line.
 - End with the line "Source: <source name>, <article link>".
+
+Guide caption:
+- Write only one hook line of at most 25 words: the payoff ("Six commands
+  that get you out of a broken git state") or a question the guide
+  answers. Then up to 3 relevant hashtags.
+- The app adds the rest in plain code: the guide's items, steps, lines or
+  rows as a numbered list (one line each), "Save this for later.", the
+  hashtags and the source. Never write the list or the source yourself.
+- The same rules for words apply: exact numbers and names, plain language,
+  no requests for likes, shares or follows.
 
 If the article is thin (no real facts beyond the title), write fewer points,
 items or lines rather than inventing any, and leave out the figure and the
@@ -247,11 +271,14 @@ are added to the rules above for that topic only.
 
 ## Checking a post against this file
 
-The AI review (`studio/prompts.py`, REVIEW_PROMPT) scores every post for
-grounding, relevance, clarity, tone, safety and shareability, and the
+The AI review (`studio/prompts.py`, review_prompt) scores every post for
+grounding, relevance, clarity, tone, safety and shareability (for a guide:
+would someone save it to use again?), and the
 points, reference sheet, guide items, steps, table, figure, quote and
 takeaway are checked like the caption: anything not backed by the article
 is a blocker. Plain code adds a "major" issue for any slide with too many
 words, for news without key points, and for a guide with fewer than 3 sheet
-lines, items, steps or table rows (`studio/slide_checks.py`), which sends
-the post back for a rewrite.
+lines, items, steps or table rows (`studio/slide_checks.py`), and for a
+guide cover whose number does not match the guide or that says "free"
+without the article saying so (`studio/cover_checks.py`), which sends the
+post back for a rewrite.

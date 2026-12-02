@@ -11,7 +11,7 @@ mode are marked `demo_mode: true` in the API.
 | File | What it does |
 |---|---|
 | `articles.py` | `DEMO_ARTICLES`: three invented articles for each topic preset, each long enough to pass the newsroom's text gate. Every company and link is fictional (links use example.com). |
-| `guides.py` | `demo_guide`: a demo guide's kind (list, steps, compare or sheet, by the article's number) and its content, every name and cell copied from the canned article's sentences. |
+| `guides.py` | `demo_guide`: a demo guide's kind (list, steps, compare or sheet, by the article's number) and its content, every name and cell copied from the canned article's sentences, with a cover that counts them ("4 steps: ...") and a hook line marked as a demo post. |
 | `image_model.py` | `DemoImageModel`: draws gradient-and-circle artwork with `draw_abstract_artwork()`. |
 | `news_source.py` | `DemoNewsSource`: returns the canned articles, dated a few hours ago. |
 | `publisher.py` | `DemoPublisher`: pretends to publish and returns a made-up post id. |

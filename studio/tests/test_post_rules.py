@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from studio.post_content import finished_post
 from studio.post_rules import read_rules, rules_version
-from studio.prompts import REVIEW_PROMPT, correct_prompt, draft_prompt
+from studio.prompts import correct_prompt, draft_prompt, review_prompt
 
 ARTICLE = SimpleNamespace(
     url="https://example.com/a",
@@ -31,7 +31,7 @@ def test_the_rules_the_ai_follows_come_from_post_creation_md():
     for post_format in ["news", "guide"]:
         assert rules in draft_prompt(post_format)["system"]
         assert rules in correct_prompt(post_format)["system"]
-    assert "{points}" in REVIEW_PROMPT["user"]
+    assert "{points}" in review_prompt("news")["user"]
 
 
 def test_the_prompt_version_changes_when_the_rules_change():

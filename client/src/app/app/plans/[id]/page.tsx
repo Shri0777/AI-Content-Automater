@@ -210,6 +210,8 @@ export default function PlanPage() {
               <dd className="text-ink">{plan.ai_label_enabled ? `“${plan.ai_label_text}”` : "Off"}</dd>
               <dt>No good news</dt>
               <dd className="text-ink">{plan.evergreen_fallback ? "Makes a lasting guide instead" : "Skips the post"}</dd>
+              <dt>Guide captions</dt>
+              <dd className="text-ink">{plan.caption_keywords ? "End with a keyword list" : "No keyword list"}</dd>
               <dt>Cover</dt>
               <dd className="text-ink">{plan.ai_artwork_enabled ? "AI artwork above the headline" : "Plain type, no AI image"}</dd>
               <dt>Look</dt>
