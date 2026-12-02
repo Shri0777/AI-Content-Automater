@@ -6,6 +6,7 @@ is read in about two seconds, and a guide needs enough items, steps, rows or
 sheet lines to be worth saving.
 """
 
+from studio.models import GUIDE_FORMATS
 from studio.text_checks import word_count
 
 # The prompts ask for fewer words; these leave a little room before a
@@ -51,7 +52,7 @@ def layout_issues(version, post_format="news"):
                 )
             )
     issues = issues + figure_and_takeaway_issues(version)
-    if post_format == "guide":
+    if post_format in GUIDE_FORMATS:
         return issues + guide_issues(version)
     if not version.points:
         issues.append(

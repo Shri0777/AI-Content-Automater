@@ -88,6 +88,10 @@ class Publisher:
         """
         self.app = app or {"client_id": "", "client_secret": ""}
 
+    # True for platforms that can read a post's comments and answer one with
+    # a private message (publishing/comment_replies.py).
+    supports_comment_replies = False
+
     def authorization_url(self, state, code_challenge, redirect_uri):
         """Return the platform page where the user approves the link."""
         raise NotImplementedError("This platform is not linked through OAuth.")
@@ -111,6 +115,20 @@ class Publisher:
         content, so the default is "unknown" and the user is asked instead.
         """
         return {"outcome": "unknown", "external_id": ""}
+
+    def fetch_comments(self, account, external_id):
+        """Return the newest comments on one of account's posts, each a dict
+        {"id", "text", "created_at"} (created_at may be None)."""
+        raise NotImplementedError("This platform cannot read comments.")
+
+    def send_private_reply(self, account, comment_id, text):
+        """Send text privately to the person who wrote comment_id; return the
+        platform's message id. Raise ProviderError if the platform refuses."""
+        raise NotImplementedError("This platform cannot reply privately.")
+
+    def can_reply_privately(self, account):
+        """Return True if account was linked with leave to send messages."""
+        return self.supports_comment_replies
 
     def refresh_tokens(self, account):
         """Return new tokens for account, or None if this platform cannot."""

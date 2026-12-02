@@ -25,6 +25,9 @@ DEFAULT_AUTO_POST_MIN_SCORE = 26
 
 DEFAULT_AI_LABEL = "Made with AI assistance."
 
+# Comment replies: the word a comment must contain to get the links.
+DEFAULT_REPLY_KEYWORD = "LINK"
+
 # The background colour of a plan's slides: deep blue. Text colours are
 # chosen from it so they always stay readable (studio/palette.py).
 DEFAULT_BRAND_COLOUR = "#0E1634"
@@ -80,6 +83,20 @@ class ContentPlan(models.Model):
     # some of the reference posts do (design/reference-posts-plan.md). Off
     # by default: whether it helps people find a post is not proven.
     caption_keywords = models.BooleanField(default=False)
+    # Also make roundups: a list of open-source repositories from GitHub's
+    # search, taking turns with article guides when no news is good enough
+    # (newsroom/roundups.py). Off by default: it reads one more outside
+    # service.
+    github_roundups = models.BooleanField(default=False)
+    # Answer comments that say reply_keyword (as a word, any case) with one
+    # private message holding the post's links, on platforms that allow it
+    # (publishing/comment_replies.py), and ask for that in the caption. Off
+    # by default: platforms may show posts asking for comments to fewer
+    # people, and Meta must approve the app before it reaches everyone.
+    comment_replies = models.BooleanField(default=False)
+    reply_keyword = models.CharField(max_length=30, default=DEFAULT_REPLY_KEYWORD)
+    # The message's first line; blank uses DEFAULT_REPLY_OPENING.
+    reply_opening = models.CharField(max_length=200, blank=True)
     paused = models.BooleanField(default=False)
     # How long before the posting time a post starts being made. It leaves
     # time to approve it, so it is longer than the making itself needs.

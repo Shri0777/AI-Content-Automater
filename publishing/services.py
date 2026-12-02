@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.errors import ProviderError, ProviderKeyRejected, ProviderNoAnswer
 from notifications.services import notify
 from publishing.captions import fitted_caption
+from publishing.comment_replies import reply_ask
 from publishing.models import Publication
 from social.platforms import caption_limit_for, publisher_for_account
 from social.publishers import PostContent
@@ -45,13 +46,20 @@ def make_idempotency_key(post, version, account):
 
 
 def caption_for(post, version, account):
-    """Return the caption to send, fitted to the platform, with the AI label."""
+    """Return the caption to send, fitted to the platform, with the line
+    asking for comments (when the plan answers them) and the AI label."""
     label = ""
     if post.plan.ai_label_enabled:
         label = post.plan.ai_label_text
     limit = caption_limit_for(account)
     room = limit - len(label) - 2 if label else limit
     link = post.article.url if post.article is not None else ""
+    ask = reply_ask(post, account)
+    if ask:
+        room = room - len(ask) - 2
+        return add_ai_label(
+            f"{fitted_caption(version, link, room)}\n\n{ask}", label, limit
+        )
     return add_ai_label(fitted_caption(version, link, room), label, limit)
 
 

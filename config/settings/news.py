@@ -13,6 +13,12 @@ NEWS_DAILY_REQUEST_CAPS = {
     "rss": read_int("NEWS_RSS_DAILY_CAP", 500),
     "hackernews": read_int("NEWS_HACKERNEWS_DAILY_CAP", 300),
     "pages": read_int("NEWS_PAGES_DAILY_CAP", 300),
+    # GitHub's repository search, for roundups (newsroom/github.py). Its
+    # documented limit without a key is 10 searches a minute; answers are
+    # cached for 6 hours, so this cap is rarely reached.
+    "github": read_int("NEWS_GITHUB_DAILY_CAP", 200),
 }
 # Where the keyless Hacker News search API lives. Tests point it elsewhere.
 HACKERNEWS_SEARCH_URL = "https://hn.algolia.com/api/v1/search_by_date"
+# Where GitHub's keyless repository search lives. Tests point it elsewhere.
+GITHUB_SEARCH_URL = "https://api.github.com/search/repositories"

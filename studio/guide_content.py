@@ -158,10 +158,10 @@ def grounded_table(table, article_text):
     return {"columns": columns, "rows": rows}
 
 
-def guide_fields(result, article_text):
-    """Return a guide's kind and its checked content: the chosen kind's
-    sheet, items or table, with the other two left empty."""
-    kind = result.get("guide_kind") or "sheet"
+def guide_fields(result, article_text, kind=""):
+    """Return a guide's kind (kind, else the one the model chose) and its
+    checked content: that kind's sheet, items or table, the others empty."""
+    kind = kind or result.get("guide_kind") or "sheet"
     fields = {"guide_kind": kind, "sheet": [], "items": [], "table": {}}
     if kind == "sheet":
         fields["sheet"] = grounded_sheet(result.get("sheet"), comparable(article_text))

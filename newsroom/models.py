@@ -2,9 +2,9 @@
 
 Articles are shared: one copy is stored no matter how many users follow the
 same topic. ArticleUse remembers which plan used which article, so a plan
-never posts about the same story twice. FeedState and SourceBudget keep the
-reading polite: feeds are asked "only if changed", and each kind of source
-has a daily request cap.
+never posts about the same story twice; ItemUse does the same for the items
+of roundups. FeedState and SourceBudget keep the reading polite: feeds are
+asked "only if changed", and each kind of source has a daily request cap.
 """
 
 import uuid
@@ -73,6 +73,23 @@ class ArticleUse(models.Model):
 
     def __str__(self):
         return f"{self.plan} used {self.article}"
+
+
+class ItemUse(models.Model):
+    """A record that one plan has posted about one item of a roundup (such
+    as "github:ollama/ollama"), so its roundups never repeat an item."""
+
+    plan = models.ForeignKey("planning.ContentPlan", on_delete=models.CASCADE)
+    key = models.CharField(max_length=200)
+    used_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["plan", "key"], name="plan_uses_item_once")
+        ]
+
+    def __str__(self):
+        return f"{self.plan} used {self.key}"
 
 
 class FeedState(models.Model):

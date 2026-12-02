@@ -138,9 +138,10 @@ after that checking, a list, steps or sheet cover with no number, and a
 cover that says "free" when the article does not say free, $0 or no cost
 (studio/cover_checks.py). The cover's number may be in figures below 1,000
 ("7 tools") or in words ("Twenty-five shortcuts", "A dozen tools"); a lone
-"one" is not read as a count, since covers use it as a word ("one place"). The AI review also scores **shareability**: for
-news, would a busy professional send this to a colleague? For a guide,
-would someone save it to use again?
+"one" is not read as a count, since covers use it as a word ("one place").
+The AI review also scores **shareability**: for news, would a busy
+professional send this to a colleague? For a guide, would someone save it
+to use again?
 
 **The caption** of a news post goes deeper: what happened, why it matters
 and to whom, what to do about it, then one specific question that invites
@@ -152,6 +153,36 @@ something the slides do not show), "Save this for later.", the hashtags and
 the source (studio/guide_captions.py). A plan can also end guide captions
 with a bracketed keyword list (the topic's name and the items' names) for
 Instagram search; it is off by default because its effect is unproven.
+
+**Roundups** gather items from several sources instead of one article, as
+the strongest reference lists do. Today the source is GitHub: a plan with
+"roundups" on (off by default) can make, where it would make a guide, a
+list of the topic's most-starred open-source repositories, taking turns
+with article guides (newsroom/roundups.py). Plain code keeps only
+repositories worth recommending: maintained in the last year, an open
+licence GitHub recognises, at least 200 stars, a description and a main
+language (so reading lists of links are left out). The AI picks 3 to 8 and
+writes one line each from that repository's own description; it says
+"open-source", never "free". Then each item is checked against its own
+record (studio/roundup_items.py): it must name one repository, every
+number in its line must be that repository's, and its proof chips (stars,
+licence, language) and link are copied from the record, never written by
+the AI. A roundup is drawn as a list guide, its caption lists every
+repository with its link, and a plan never posts the same repository
+twice.
+
+**Comment replies** copy the reference posts' "comment a word and I'll
+send you the links". A plan can turn them on (off by default) with its own
+keyword (LINK unless it picks another). Then, on accounts that can answer a
+comment privately (Facebook Pages today), the app adds one line to the
+caption, "Comment LINK to get the links in a private message", and each
+comment with that word gets one private message: the post's links (a
+roundup's repositories) and its source (publishing/comment_replies.py). The
+AI never writes this line or the message. Each comment is answered once,
+only within 7 days, at most 100 a day per account. It is off by default
+because platforms may show posts that ask for comments to fewer people,
+and because Meta must review the app before messages reach people outside
+it.
 
 <!-- rules:start -->
 Write for a curious professional who will only save or share a post that

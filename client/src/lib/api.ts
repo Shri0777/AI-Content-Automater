@@ -218,6 +218,10 @@ export type PlanInput = {
   slide_theme?: "brand" | "paper";
   display_handle?: string;
   caption_keywords?: boolean;
+  github_roundups?: boolean;
+  comment_replies?: boolean;
+  reply_keyword?: string;
+  reply_opening?: string;
   lead_time_minutes: number;
   max_lateness_minutes: number;
   on_missed_approval: "expire" | "hold";

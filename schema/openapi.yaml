@@ -1278,10 +1278,12 @@ components:
       enum:
       - news
       - guide
+      - roundup
       type: string
       description: |-
         * `news` - News
         * `guide` - Guide
+        * `roundup` - Roundup
     GenerationStep:
       type: object
       description: One stage run of the pipeline.
@@ -1579,6 +1581,18 @@ components:
         caption_keywords:
           type: boolean
           readOnly: true
+        github_roundups:
+          type: boolean
+          readOnly: true
+        comment_replies:
+          type: boolean
+          readOnly: true
+        reply_keyword:
+          type: string
+          readOnly: true
+        reply_opening:
+          type: string
+          readOnly: true
         paused:
           type: boolean
           readOnly: true
@@ -1623,15 +1637,19 @@ components:
       - auto_post_min_score
       - brand_colour
       - caption_keywords
+      - comment_replies
       - created_at
       - display_handle
       - evergreen_fallback
+      - github_roundups
       - id
       - lead_time_minutes
       - max_lateness_minutes
       - name
       - on_missed_approval
       - paused
+      - reply_keyword
+      - reply_opening
       - requirements
       - schedule_rules
       - slide_theme
@@ -1681,6 +1699,20 @@ components:
         caption_keywords:
           type: boolean
           default: false
+        github_roundups:
+          type: boolean
+          default: false
+        comment_replies:
+          type: boolean
+          default: false
+        reply_keyword:
+          type: string
+          default: LINK
+          pattern: ^[A-Za-z0-9]{2,30}$
+        reply_opening:
+          type: string
+          default: ''
+          maxLength: 200
         lead_time_minutes:
           type: integer
           maximum: 1440
@@ -2109,8 +2141,13 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ResolvedByEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        comment_replies:
+          allOf:
+          - $ref: '#/components/schemas/ReplySummary'
+          readOnly: true
       required:
       - account_name
+      - comment_replies
       - demo_mode
       - error
       - external_id
@@ -2218,6 +2255,20 @@ components:
       - recovery_codes
       - tier
       - timezone
+    ReplySummary:
+      type: object
+      description: What a publication's comment replies came to.
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        error:
+          type: string
+      required:
+      - error
+      - failed
+      - sent
     Resolve:
       type: object
       description: The owner's answer about a post we could not confirm.

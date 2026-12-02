@@ -21,13 +21,13 @@ from studio.prompts import (
     review_prompt,
 )
 
-# The system prompts that ask for a written post, news or guide.
+# The system prompts that ask for or review a post of each format.
 WRITING_PROMPTS = []
-for post_format in ["news", "guide"]:
+REVIEW_PROMPTS = []
+for post_format in ["news", "guide", "roundup"]:
     WRITING_PROMPTS.append(draft_prompt(post_format)["system"])
     WRITING_PROMPTS.append(correct_prompt(post_format)["system"])
-# The system prompts that review a post, news or guide.
-REVIEW_PROMPTS = [review_prompt("news")["system"], review_prompt("guide")["system"]]
+    REVIEW_PROMPTS.append(review_prompt(post_format)["system"])
 
 OPENAI_CHAT_PATH = "/v1/chat/completions"
 OPENAI_MODELS_PATH = "/v1/models"

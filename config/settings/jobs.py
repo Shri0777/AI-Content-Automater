@@ -26,6 +26,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "publishing.tasks.reconcile_publications_task",
         "schedule": crontab(minute="*/10"),
     },
+    # Answers comments that ask for a post's links (comment replies).
+    "reply-to-comments": {
+        "task": "publishing.tasks.reply_to_comments_task",
+        "schedule": crontab(minute="*/5"),
+    },
     # Keeps every plan's slots filled up to its schedule horizon.
     "make-slots": {
         "task": "planning.tasks.make_slots_task",

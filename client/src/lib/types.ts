@@ -101,6 +101,13 @@ export type Plan = {
   display_handle: string;
   /** End guide captions with a bracketed keyword list (off by default; unproven). */
   caption_keywords: boolean;
+  /** Also make roundups of GitHub repositories, taking turns with guides (off by default). */
+  github_roundups: boolean;
+  /** Answer comments that say reply_keyword with one private message holding the post's links (off by default). */
+  comment_replies: boolean;
+  reply_keyword: string;
+  /** The message's first line ("" uses the default). */
+  reply_opening: string;
   paused: boolean;
   lead_time_minutes: number;
   max_lateness_minutes: number;
@@ -143,8 +150,8 @@ export type Post = {
   scheduled_for: string | null;
   status: PostStatus;
   status_reason: string;
-  /** "news" about something that just happened, or a "guide" that stays useful. */
-  format: "news" | "guide";
+  /** "news" about something that just happened, a "guide" that stays useful, or a "roundup" of open-source repositories. */
+  format: "news" | "guide" | "roundup";
   demo_mode: boolean;
   created_at: string;
   updated_at: string;
@@ -166,6 +173,8 @@ export type GuideItem = {
   detail: string;
   chips: { label: string; value: string }[];
   checks: string[];
+  /** A roundup's repository link (its chips are copied from the repository's record). */
+  link?: string;
 };
 
 export type PostVersion = {
@@ -223,6 +232,8 @@ export type Publication = {
   demo_mode: boolean;
   published_at: string | null;
   resolved_by: "" | "platform" | "user";
+  /** Comments asking for the links that were answered privately (and why the last failure failed). */
+  comment_replies: { sent: number; failed: number; error: string };
 };
 
 export type PostDetail = Post & {

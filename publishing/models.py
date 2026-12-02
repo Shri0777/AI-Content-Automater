@@ -1,4 +1,5 @@
-"""Database table for each time a post is sent to a social account."""
+"""Database tables for each time a post is sent to a social account, and
+for each comment on it answered with a private message."""
 
 import uuid
 
@@ -62,3 +63,41 @@ class Publication(models.Model):
         if self.account is None:
             return "an account you have since removed"
         return self.account.display_name
+
+
+REPLY_STATUS_CHOICES = [
+    # Saved before the message is sent, so two checks running at once can
+    # never message the same person twice. A crash leaves it here for good:
+    # the platform allows one message a comment, so it is never retried.
+    ("sending", "Sending"),
+    ("sent", "Sent"),
+    ("failed", "Failed"),
+]
+
+
+class CommentReply(models.Model):
+    """One comment that asked for the links, and the private message sent
+    to its author (publishing/comment_replies.py)."""
+
+    publication = models.ForeignKey(
+        Publication, on_delete=models.CASCADE, related_name="comment_replies"
+    )
+    comment_id = models.CharField(max_length=200)
+    # The start of the comment, so the owner can see what was answered.
+    comment_text = models.CharField(max_length=300)
+    status = models.CharField(
+        max_length=10, choices=REPLY_STATUS_CHOICES, default="sending"
+    )
+    message_id = models.CharField(max_length=200, blank=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["publication", "comment_id"], name="reply_once_a_comment"
+            )
+        ]
+
+    def __str__(self):
+        return f"Reply to {self.comment_id} ({self.status})"

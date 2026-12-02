@@ -165,7 +165,7 @@ keyword list is a plan setting, `caption_keywords`, off by default. The
 and auto-post minimums keep their meaning; only the question and the label
 change for guides.
 
-### Phase 4: roundups from several sources
+### Phase 4: roundups from several sources (built 2026-12-02)
 
 The strongest list posts gather items from many places. Today a post is
 made from one article.
@@ -181,6 +181,41 @@ made from one article.
 3. **Free courses and certifications:** no keyless, reliable source found
    yet. Needs research before any work.
 
+**As built (2026-12-02).** Items 1 and 2 are built; item 3 was researched,
+not built.
+
+- `newsroom/github.py` searches GitHub without a key, most stars first,
+  caches each search for 6 hours and counts it against a daily "github"
+  cap (200). Plain code keeps only maintained (pushed in the last year),
+  non-archived, non-fork repositories with at least 200 stars, a
+  description, a main language (reading lists such as "awesome-..." have
+  none) and a licence GitHub recognises. "NOASSERTION" is left out: on
+  2026-12-02 that dropped n8n ("fair-code") and open-webui, which are not
+  plainly open source.
+- 22 presets have a `github_query` (a GitHub topic or language, each
+  checked on 2026-12-02 to return at least 13 usable repositories); a
+  user's own topic searches for its first word. Climate tech was left out:
+  its topic returned smart-home add-ons.
+- A plan setting, `github_roundups` (off by default), makes roundups take
+  turns with article guides, each falling back to the other. The records
+  are written out as one plain-text "article" from GitHub, stored under a
+  preset no topic reads, so writing, review and the source link work
+  unchanged. `studio.PostItem` keeps each post's records, and
+  `newsroom.ItemUse` is the ledger: a plan never posts a repository twice.
+- `studio/roundup_items.py` checks each item against its own record: it
+  must name one repository, its line may only use that repository's
+  numbers, and its chips (stars, licence, language) and link are copied
+  from the record. The caption lists each repository with its link.
+- **Courses, researched:** Microsoft Learn's catalogue API
+  (`learn.microsoft.com/api/catalog/`) answers without a key with 841
+  learning paths (title, minutes, level, link, last change), checked on
+  2026-12-02. It is reliable but covers one company's own courses, so a
+  "free AI courses" roundup from it would be a Microsoft list. Other
+  course catalogues (Coursera, edX, Class Central) were not checked yet.
+  So courses wait for the owner to decide whether a one-company source is
+  acceptable, or for a wider keyless source; either would be one more
+  record source beside GitHub.
+
 ### Phase 5: needs a human first
 
 1. **Instagram publishing**, already deferred: it needs a public image
@@ -188,6 +223,16 @@ made from one article.
 2. **"Comment a word, get the link by DM":** needs Instagram's messaging
    permission and app review. Instagram may treat it as engagement bait;
    that is unverified. If built, it is off by default.
+   **Built 2026-12-02 for Facebook Pages (off by default):** a plan's
+   `comment_replies`, `reply_keyword` and `reply_opening`; the caption asks
+   for the keyword only on accounts that can reply; every 5 minutes
+   `publishing/comment_replies.py` reads comments on posts from the last 7
+   days (`GET /<post>/comments`) and answers each with the keyword once
+   (`POST /<page>/messages` with `recipient.comment_id`), at most 100 a day
+   per account. Checked against Meta's docs on 2026-12-02, run only against
+   a stub of them. Still needed from the owner: Meta app review for
+   Advanced Access to `pages_messaging` (until then only people with a role
+   on the app get messages), and Instagram linking for Instagram replies.
 3. **Logos** for named products: the owner decides (see above).
 4. **Measuring:** once posts go out, pull saves, sends and comments per post
    from Instagram's insights, and compare the guide kinds with each other

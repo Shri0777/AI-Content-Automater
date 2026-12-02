@@ -14,7 +14,7 @@ post waits for the user's approval.
 | `image_models.py` | `ImageModel`, the base class every image provider follows. Providers only write `draw()`. |
 | `image_providers.py` | `NvidiaFluxImageModel` and `FalImageModel`. |
 | `model_outputs.py` | Serializers that check the text model's JSON answers, exactly like API input is checked. |
-| `models.py` | `Post` (its `format`, news or guide, and `final_version()`: the best-reviewed version, used for showing and publishing), `PostVersion` (a guide's `guide_kind` and its `sheet`, `items` or `table` among its words), `Review` and `GenerationStep` (one row per stage run: the audit trail). |
+| `models.py` | `Post` (its `format`: news, guide or roundup, a list guide gathered from GitHub repositories; and `final_version()`: the best-reviewed version, used for showing and publishing), `PostVersion` (a guide's `guide_kind` and its `sheet`, `items` or `table` among its words), `Review` and `GenerationStep` (one row per stage run: the audit trail). |
 | `figure_slides.py` | `draw_figure_cover`: a news cover led by its one number (the headline as the title, the number big, what it means, and before-and-after bars when the article gives both). |
 | `cover_checks.py` | `cover_issues`: a guide's cover checked in plain code: its number must be the number of items, steps, lines or rows the guide shows after checking (a list, steps or sheet cover must have one), and "free" only when the article says free, $0 or no cost. Each problem is a major issue (a rewrite). |
 | `guide_content.py` | `guide_fields`: a guide's kind and content checked against the article in plain code: sheet terms, list item names and table cells must be copied from it, chip values and the numbers in steps must be its own; what it does not back is dropped. |
@@ -23,6 +23,7 @@ post waits for the user's approval.
 | `item_parts.py` | The proof chips ("Stars 82.8k") of a list item and the ticked checklist of a step. |
 | `fonts/` | Inter, the open-licence font all slide text is drawn in (licence in `fonts/OFL.txt`). |
 | `openai_compatible.py` | Text and image models for any service that speaks OpenAI's format (OpenAI, OpenRouter, Groq, Gemini's compatible endpoint, Ollama and more). |
+| `post_items.py` | `PostItem`: one record a roundup may use (a repository's full name, link, description, stars, licence, language and last push), saved when the post is researched. |
 | `palette.py` | `palette_for`: turns a plan's brand colour and theme into the slides' colours, all passing WCAG AA contrast. "brand": the colour is the background; "paper": light paper with the colour as the accent (terracotta when the colour is too dark to stand out). |
 | `pipeline.py` | The stages `research` (the text model rates a shortlist of articles), `draft`, `make_poster` (draws the slides; asks an image model for cover artwork only if the plan turned it on), `review` and `correct` (at most 2 rounds, only while the score improves). `hand_over` then asks the auto-post gate: approve and publish, or wait for the owner. Each returns the AI models it used. |
 | `post_rules.py` | Reads the writing rules from `post_creation.md` (between the `rules:start` and `rules:end` markers) for the draft and fix prompts; the prompt version includes a fingerprint of the rules. |
@@ -35,6 +36,8 @@ post waits for the user's approval.
 | `reviewing.py` | `save_review` (the AI review plus our own checks: layout issues, a guide's cover and leaked instructions) and `should_correct` (another round only while the score improves). |
 | `sheet_slides.py` | `draw_sheet`: one slide of a guide's reference sheet, 8 numbered lines a slide (each term in the accent colour with what it does), every slide in the same size. |
 | `slide_checks.py` | `layout_issues`: a "major" issue for each slide with too many words, for news without key points, and for a guide with fewer than 3 sheet lines, items, steps or table rows; it sends the post back for a rewrite. |
+| `roundup_items.py` | `checked_content`: a roundup's items checked against their own records in plain code: each must name one repository, every number in its line must be that repository's own, and its chips (stars, licence, language) and link are copied from its record. Records the items used in the plan's `ItemUse` ledger. |
+| `roundup_prompt.py` | What the text model is asked for when it writes a roundup (pick 3 to 8 of the listed repositories, one line each from that repository's own description), and the review's extra grounding rule. |
 | `runner.py` | `run_stage()`: runs the stage for a post's status, saves a `GenerationStep` (models, prompt versions, tokens) and handles each kind of failure. |
 | `serializers.py` | What a post looks like in a list and in full detail. |
 | `services.py` | `start_generation` (generate-now), `get_posts`, `get_post`, `approve_post` (a scheduled post then waits for its time), `edit_post` (the owner's own wording, as a new version on the same artwork), `reject_post`, `create_scheduled_post` (used by the dispatcher), `get_poster_bytes`, `get_slide_bytes`, and `queue_post_job` (fails the post with a clear message if background jobs are down). |

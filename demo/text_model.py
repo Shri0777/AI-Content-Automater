@@ -5,6 +5,7 @@ the same for the same article. Posts it writes are canned, not AI output.
 """
 
 from demo.guides import DEMO_NOTE, demo_guide, sentences_of
+from demo.repositories import demo_roundup
 from studio.text_checks import trim_words, word_count
 from studio.text_models import TextModel
 
@@ -98,7 +99,8 @@ class DemoTextModel(TextModel):
 
         A guide gets its kind's sheet, items or table, a cover that counts
         them and a hook line as its caption (demo/guides.py) instead of a
-        figure.
+        figure; a roundup gets the first repositories listed
+        (demo/repositories.py).
         """
         points = key_sentences(article.text)
         content = {
@@ -118,6 +120,8 @@ class DemoTextModel(TextModel):
             content["points"] = points[:1]
             content["figure"] = {}
             content.update(demo_guide(article))
+        if post_format == "roundup":
+            content.update(demo_roundup(article))
         return content
 
     def correct_post(self, article, requirements, version, issues, post_format="news"):

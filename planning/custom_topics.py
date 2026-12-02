@@ -73,6 +73,8 @@ def custom_preset(key):
         "strict_review": False,
         "keywords": [word.lower() for word in words],
         "sources": custom_sources(words),
+        # A roundup searches GitHub for the topic's first word.
+        "github_query": words[0] if words else "",
     }
 
 

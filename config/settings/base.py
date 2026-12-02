@@ -15,6 +15,7 @@ from config.env import read_bool, read_int, read_list, read_text
 # Django reads these names from this module, so they look unused.
 from config.settings.jobs import CELERY_BEAT_SCHEDULE  # noqa: F401
 from config.settings.news import (  # noqa: F401
+    GITHUB_SEARCH_URL,
     HACKERNEWS_SEARCH_URL,
     NEWS_DAILY_REQUEST_CAPS,
     NEWS_USER_AGENT,

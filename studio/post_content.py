@@ -14,6 +14,7 @@ seconds.
 """
 
 from studio.guide_content import guide_fields
+from studio.models import GUIDE_FORMATS
 from studio.text_checks import (
     comparable,
     numbers_in,
@@ -29,6 +30,9 @@ MAX_POINT_LENGTH = 220
 MAX_TAKEAWAY_LENGTH = 200
 # Openers post_creation.md forbids; removed even if the model uses them.
 FILLER_OPENERS = ["quick tip:", "breaking:", "did you know:", "here's"]
+# A roundup is always a list; studio/roundup_items.py then checks each item
+# against its own record.
+FIXED_GUIDE_KINDS = {"roundup": "list"}
 # A quote shorter than this says too little to earn its own slide.
 MIN_QUOTE_WORDS = 6
 
@@ -121,8 +125,9 @@ def finished_post(result, article, post_format="news"):
         "table": {},
         "caption": caption,
     }
-    if post_format == "guide":
-        content.update(guide_fields(result, article_text))
+    if post_format in GUIDE_FORMATS:
+        kind = FIXED_GUIDE_KINDS.get(post_format, "")
+        content.update(guide_fields(result, article_text, kind))
         content["figure"] = {}
         content["quote"] = {}
     return content

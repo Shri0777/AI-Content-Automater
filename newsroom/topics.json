@@ -22,6 +22,7 @@
         "anthropic",
         "machine learning"
       ],
+      "github_query": "topic:artificial-intelligence",
       "sources": [
         {
           "type": "rss",
@@ -150,6 +151,7 @@
         "bash",
         "ubuntu"
       ],
+      "github_query": "topic:cli",
       "sources": [
         {
           "type": "rss",
@@ -188,6 +190,7 @@
         "training",
         "dataset"
       ],
+      "github_query": "topic:machine-learning",
       "sources": [
         {
           "type": "rss",
@@ -225,6 +228,7 @@
         "api",
         "agent"
       ],
+      "github_query": "topic:llm",
       "sources": [
         {
           "type": "rss",
@@ -262,6 +266,7 @@
         "analytics",
         "warehouse"
       ],
+      "github_query": "topic:database",
       "sources": [
         {
           "type": "rss",
@@ -300,6 +305,7 @@
         "performance",
         "accessibility"
       ],
+      "github_query": "topic:web-development",
       "sources": [
         {
           "type": "rss",
@@ -337,6 +343,7 @@
         "deno",
         "bun"
       ],
+      "github_query": "language:typescript",
       "sources": [
         {
           "type": "rss",
@@ -385,6 +392,7 @@
         "fastapi",
         "release"
       ],
+      "github_query": "language:python",
       "sources": [
         {
           "type": "rss",
@@ -426,6 +434,7 @@
         "release",
         "memory safety"
       ],
+      "github_query": "language:rust",
       "sources": [
         {
           "type": "rss",
@@ -461,6 +470,7 @@
         "module",
         "goroutine"
       ],
+      "github_query": "language:go",
       "sources": [
         {
           "type": "rss",
@@ -491,6 +501,7 @@
         "flutter",
         "app"
       ],
+      "github_query": "topic:android",
       "sources": [
         {
           "type": "rss",
@@ -521,6 +532,7 @@
         "maintainer",
         "release"
       ],
+      "github_query": "topic:self-hosted",
       "sources": [
         {
           "type": "rss",
@@ -557,6 +569,7 @@
         "fedora",
         "arch"
       ],
+      "github_query": "topic:linux",
       "sources": [
         {
           "type": "rss",
@@ -593,6 +606,7 @@
         "distributed",
         "outage"
       ],
+      "github_query": "topic:distributed-systems",
       "sources": [
         {
           "type": "rss",
@@ -641,6 +655,7 @@
         "region",
         "pricing"
       ],
+      "github_query": "topic:cloud",
       "sources": [
         {
           "type": "rss",
@@ -684,6 +699,7 @@
         "terraform",
         "observability"
       ],
+      "github_query": "topic:devops",
       "sources": [
         {
           "type": "rss",
@@ -727,6 +743,7 @@
         "cve",
         "attack"
       ],
+      "github_query": "topic:security",
       "sources": [
         {
           "type": "rss",
@@ -782,6 +799,7 @@
         "policy",
         "court"
       ],
+      "github_query": "topic:privacy",
       "sources": [
         {
           "type": "rss",
@@ -818,6 +836,7 @@
         "skills",
         "course"
       ],
+      "github_query": "topic:interview",
       "sources": [
         {
           "type": "rss",
@@ -951,6 +970,7 @@
         "accessibility",
         "interface"
       ],
+      "github_query": "topic:design-system",
       "sources": [
         {
           "type": "rss",
@@ -1090,6 +1110,7 @@
         "automation",
         "drone"
       ],
+      "github_query": "topic:robotics",
       "sources": [
         {
           "type": "rss",
@@ -1121,6 +1142,7 @@
         "moon",
         "mars"
       ],
+      "github_query": "topic:astronomy",
       "sources": [
         {
           "type": "rss",

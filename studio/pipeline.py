@@ -30,6 +30,7 @@ from studio.models import PostVersion, Review
 from studio.posters import fit_artwork
 from studio.providers import get_image_model, get_text_model
 from studio.reviewing import save_review, should_correct
+from studio.roundup_items import checked_content, save_records
 from studio.statuses import change_status
 from studio.visuals import artwork_of, save_visuals
 
@@ -65,8 +66,8 @@ def text_model_for(post):
 
 
 def research(post):
-    """Choose an article and the post's format (news or guide), or skip the
-    post if nothing is good enough.
+    """Choose an article and the post's format (news, guide or roundup), or
+    skip the post if nothing is good enough. A roundup's records are saved.
 
     The owner's text model rates the shortlist (newsroom/ranking.py).
     """
@@ -84,12 +85,14 @@ def research(post):
         post.article = choice.article
         post.format = choice.format
         post.save(update_fields=["article", "format"])
+        save_records(post, choice.records)
     change_status(post, "drafting")
     return used
 
 
 def draft(post):
-    """Write version 1 of the post, as news or as a guide (post.format)."""
+    """Write version 1 of the post as news, a guide or a roundup (post.format);
+    a roundup's items are checked against their own records."""
     used = []
     if post.latest_version() is None:
         text_model = text_model_for(post)
@@ -97,6 +100,7 @@ def draft(post):
         written = text_model.write_post(
             post.article, requirements_for(post.plan, post.topic), post.format
         )
+        written = checked_content(post, written)
         PostVersion.objects.create(
             post=post,
             number=1,
@@ -194,7 +198,7 @@ def correct(post):
             found.issues,
             post.format,
         )
-        new_version = save_correction(post, version, fixed)
+        new_version = save_correction(post, version, checked_content(post, fixed))
         save_visuals(post, new_version, artwork_of(version))
     change_status(post, "reviewing")
     return used

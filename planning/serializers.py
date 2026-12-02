@@ -11,6 +11,7 @@ from planning.models import (
     DEFAULT_AI_LABEL,
     DEFAULT_AUTO_POST_MIN_SCORE,
     DEFAULT_BRAND_COLOUR,
+    DEFAULT_REPLY_KEYWORD,
     ON_MISSED_APPROVAL_CHOICES,
     SLIDE_THEME_CHOICES,
     ContentPlan,
@@ -132,6 +133,10 @@ class PlanSerializer(serializers.ModelSerializer):
             "slide_theme",
             "display_handle",
             "caption_keywords",
+            "github_roundups",
+            "comment_replies",
+            "reply_keyword",
+            "reply_opening",
             "paused",
             "lead_time_minutes",
             "max_lateness_minutes",
@@ -170,6 +175,17 @@ class PlanCreateSerializer(serializers.Serializer):
     )
     # End guide captions with a bracketed keyword list (unproven, so off).
     caption_keywords = serializers.BooleanField(default=False)
+    # Also make roundups of GitHub repositories (another outside service).
+    github_roundups = serializers.BooleanField(default=False)
+    # Answer comments that say the keyword with the links, in private.
+    comment_replies = serializers.BooleanField(default=False)
+    # One word of 2 to 30 letters or digits, such as "LINK".
+    reply_keyword = serializers.RegexField(
+        r"^[A-Za-z0-9]{2,30}$", default=DEFAULT_REPLY_KEYWORD
+    )
+    reply_opening = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, default=""
+    )
     # Start making a post this long before its time (15 minutes to 1 day).
     lead_time_minutes = serializers.IntegerField(
         min_value=15, max_value=1440, default=60

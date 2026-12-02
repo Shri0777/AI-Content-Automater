@@ -233,6 +233,7 @@ def test_a_guide_is_reviewed_on_whether_someone_would_save_it():
     for version in [guide, news]:
         version.caption = "Three free recorders."
         version.quote = {}
+    guide.post = SimpleNamespace(format="guide")
 
     model.review_post(ARTICLE, guide)
     guide_system = model.system

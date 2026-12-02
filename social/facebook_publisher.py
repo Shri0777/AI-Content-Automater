@@ -10,10 +10,19 @@ account "needs_reauth" when the next post is sent.
 Instagram is not linked here yet: Meta downloads Instagram images from a
 public address and needs JPEG files (see plan.md, Phase 4 notes).
 
+Comment replies (publishing/comment_replies.py): a Page's post comments are
+read with GET /<post id>/comments, and a comment is answered privately with
+POST /<page id>/messages, {"recipient": {"comment_id"}, "message": {"text"}}.
+Meta allows one private message per comment, within 7 days of it, and only
+with the pages_messaging permission; until Meta's app review grants
+Advanced Access, it only reaches people with a role on the app.
+
 Docs (checked 2026-11-17), on developers.facebook.com/docs:
 - facebook-login/guides/advanced/manual-flow
 - facebook-login/guides/access-tokens/get-long-lived
 - graph-api/reference/page/photos
+Checked 2026-12-02: messenger-platform/discovery/private-replies,
+graph-api/reference/object/comments and graph-api/reference/page/messages.
 """
 
 from urllib.parse import urlencode
@@ -22,10 +31,15 @@ from django.conf import settings
 
 from core import web
 from core.errors import ProviderError
+from newsroom.feeds import parse_date
 from social.publishers import Publisher, access_token_of, read_answer
 
 DIALOG_URL = "https://www.facebook.com/v27.0/dialog/oauth"
-SCOPES = "pages_show_list,pages_manage_posts,pages_read_engagement"
+SCOPES = "pages_show_list,pages_manage_posts,pages_read_engagement,pages_messaging"
+# Asked for so a Page can answer comments privately (comment replies).
+MESSAGING_SCOPE = "pages_messaging"
+# How many of a post's newest comments one check reads.
+COMMENTS_PER_CHECK = 100
 
 
 def graph_url(path, params):
@@ -62,6 +76,7 @@ class FacebookPublisher(Publisher):
     """Posts the poster with its caption to a Facebook Page."""
 
     uses_oauth = True
+    supports_comment_replies = True
 
     def authorization_url(self, state, code_challenge, redirect_uri):
         """Return Facebook's approval page. Facebook Login has no PKCE here."""
@@ -96,3 +111,38 @@ class FacebookPublisher(Publisher):
         files = {"source": ("poster.png", content.image_bytes, "image/png")}
         answer = web.post_files(url, {}, form, files)
         return answer.get("post_id") or read_answer(answer, ["id"], "Facebook")
+
+    def can_reply_privately(self, account):
+        """Return True if the Page was linked with leave to send messages
+        (Pages linked before comment replies existed must be linked again)."""
+        return MESSAGING_SCOPE in account.scopes.split(",")
+
+    def fetch_comments(self, account, external_id):
+        """Return the post's comments, every level, newest last."""
+        params = {
+            "filter": "stream",
+            "fields": "id,message,created_time",
+            "limit": COMMENTS_PER_CHECK,
+            "access_token": access_token_of(account),
+        }
+        answer = web.get_json(graph_url(f"/{external_id}/comments", params), {})
+        comments = []
+        for comment in read_answer(answer, ["data"], "Facebook"):
+            comments.append(
+                {
+                    "id": read_answer(comment, ["id"], "Facebook"),
+                    "text": comment.get("message", ""),
+                    "created_at": parse_date(comment.get("created_time")),
+                }
+            )
+        return comments
+
+    def send_private_reply(self, account, comment_id, text):
+        """Answer the comment with one private Messenger message from the Page."""
+        url = graph_url(
+            f"/{account.external_id}/messages",
+            {"access_token": access_token_of(account)},
+        )
+        body = {"recipient": {"comment_id": comment_id}, "message": {"text": text}}
+        answer = web.post_json(url, {}, body)
+        return read_answer(answer, ["message_id"], "Facebook")

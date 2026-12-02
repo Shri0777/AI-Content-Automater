@@ -6,6 +6,7 @@ them between processes as JSON.
 
 from celery import shared_task
 
+from publishing.comment_replies import reply_to_comments
 from publishing.reconcile import reconcile_ambiguous
 from publishing.services import publish_post
 from studio.statuses import fail_after_crash
@@ -27,3 +28,9 @@ def publish_post_task(post_id):
 def reconcile_publications_task():
     """Try to settle publications whose outcome is unknown."""
     return reconcile_ambiguous()
+
+
+@shared_task
+def reply_to_comments_task():
+    """Answer new comments that ask for a post's links, in private."""
+    return reply_to_comments()

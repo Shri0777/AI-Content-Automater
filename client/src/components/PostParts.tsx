@@ -201,6 +201,21 @@ const PUBLICATION_LOOK: Record<Publication["status"], { tone: string; icon: Icon
   ambiguous: { tone: "text-caution", icon: "info" },
 };
 
+/** What a publication's comment replies came to, when there were any. */
+function ReplyNote({ replies }: { replies: Publication["comment_replies"] }) {
+  if (!replies || (replies.sent === 0 && replies.failed === 0)) return null;
+  const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
+  return (
+    <p className="mt-1 flex items-start gap-1.5 text-sm">
+      <Icon name="send" className="mt-0.5 size-4 shrink-0 text-signal" />
+      <span>
+        {replies.sent > 0 && `Sent the links privately to ${people(replies.sent)} who asked in the comments.`}
+        {replies.failed > 0 && ` ${people(replies.failed)} could not be sent the links: ${replies.error}`}
+      </span>
+    </p>
+  );
+}
+
 export function Publications({ publications, onChange, timeZone }: { publications: Publication[]; onChange: () => void; timeZone?: string }) {
   if (publications.length === 0) return null;
   return (
@@ -222,6 +237,7 @@ export function Publications({ publications, onChange, timeZone }: { publication
               </span>
             </p>
             {publication.error && publication.status === "failed" && <p className="mt-1 text-sm">{publication.error}</p>}
+            <ReplyNote replies={publication.comment_replies} />
             {publication.status === "ambiguous" && <UnconfirmedActions publication={publication} onSettled={onChange} />}
           </li>
         );

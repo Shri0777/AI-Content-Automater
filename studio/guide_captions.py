@@ -18,13 +18,15 @@ only a hook line and up to 3 hashtags, and this file adds the rest:
     [keywords] (only when the plan asks for them)
 
 The list comes from the guide's items, steps, sheet or table, which
-studio/guide_content.py has already checked against the article, so the
+studio/guide_content.py has already checked against the article (a
+roundup's items, with their links, studio/roundup_items.py), so the
 caption can never list something the slides do not show. Building it again
 from a finished caption gives the same caption, so corrections are safe.
 """
 
 import re
 
+from studio.models import GUIDE_FORMATS
 from studio.text_checks import trim_words
 
 SAVE_LINE = "Save this for later."
@@ -81,7 +83,14 @@ def named_lines(written):
         table = written.get("table") or {}
         columns = table.get("columns", [])
         return [(row_line(columns, row), "") for row in table.get("rows", [])]
-    return [(item["name"], item["detail"]) for item in written.get("items", [])]
+    return [(item["name"], with_link(item)) for item in written.get("items", [])]
+
+
+def with_link(item):
+    """Return an item's detail, then its link without "https://" (a
+    roundup's repositories have one, studio/roundup_items.py)."""
+    link = item.get("link", "").removeprefix("https://")
+    return f"{item['detail']} ({link})" if link else item["detail"]
 
 
 def numbered_list(lines, with_details):
@@ -129,7 +138,7 @@ def caption_keywords(topic_name, written):
 def post_caption(post, written):
     """Return the caption to save for post: the model's own for news, the
     built one for a guide (with keywords if the plan asks for them)."""
-    if post.format != "guide":
+    if post.format not in GUIDE_FORMATS:
         return written["caption"]
     keywords = []
     if post.plan.caption_keywords:

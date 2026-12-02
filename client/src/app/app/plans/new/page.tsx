@@ -72,6 +72,8 @@ export default function NewPlanPage() {
   const [artwork, setArtwork] = useState(false);
   const [guides, setGuides] = useState(true);
   const [keywords, setKeywords] = useState(false);
+  const [roundups, setRoundups] = useState(false);
+  const [replies, setReplies] = useState(false);
   const [colour, setColour] = useState("#0E1634");
   const [theme, setTheme] = useState<"brand" | "paper">("brand");
   const [rules, setRules] = useState<ScheduleRule[]>([]);
@@ -106,6 +108,12 @@ export default function NewPlanPage() {
         ai_artwork_enabled: artwork,
         evergreen_fallback: guides,
         caption_keywords: keywords,
+        github_roundups: roundups,
+        comment_replies: replies,
+        ...(replies && {
+          reply_keyword: String(form.get("reply_keyword") ?? "").trim() || "LINK",
+          reply_opening: String(form.get("reply_opening") ?? "").trim(),
+        }),
         brand_colour: colour.toUpperCase(),
         slide_theme: theme,
         display_handle: String(form.get("display_handle") ?? "").trim(),
@@ -154,6 +162,7 @@ export default function NewPlanPage() {
             {catalogue ? <TopicPicker catalogue={catalogue} topics={topics} onChange={setTopics} /> : <Loading />}
             <div className="mt-6">
               <Choice name="evergreen_fallback" value="on" checked={guides} onChange={() => setGuides(!guides)} title="When no news is worth posting, make a guide instead" hint="News is only posted when it clearly matters to readers. Otherwise a lasting how-to or explainer becomes a guide people save: a list, steps, a reference sheet or a comparison. Off: the post is skipped." />
+              <Choice name="github_roundups" value="on" checked={roundups} onChange={() => setRoundups(!roundups)} title="Also make roundups of open-source tools" hint="A list of the topic's most-starred open-source repositories on GitHub, with each one's stars, licence and language, taking turns with guides. Off by default: it reads GitHub's public search." />
               <Choice name="caption_keywords" value="on" checked={keywords} onChange={() => setKeywords(!keywords)} title="End guide captions with a keyword list" hint="The topic and the guide's names in brackets, for Instagram search, as some creators do. Off by default: no one has shown it helps." />
             </div>
           </Step>
@@ -161,6 +170,13 @@ export default function NewPlanPage() {
             {accounts.map((account) => (
               <Choice key={account.id} name="accounts" value={account.id} checked={accountIds.includes(account.id)} onChange={() => setAccountIds(toggle(accountIds, account.id))} title={account.display_name} hint={account.status === "active" ? undefined : "Needs reconnecting"} />
             ))}
+            <Choice name="comment_replies" value="on" checked={replies} onChange={() => setReplies(!replies)} title="Send the links to people who comment a keyword" hint="The caption asks people to comment a word, and each comment with it gets one private message with the post's links. Works on Facebook Pages now (Instagram once it can be linked). Off by default: platforms may show posts that ask for comments to fewer people, and Meta must approve your app before messages reach people outside it." />
+            {replies && (
+              <div className="drop-in grid gap-6 sm:grid-cols-2">
+                <Field label="Keyword people comment" name="reply_keyword" defaultValue="LINK" maxLength={30} pattern="[A-Za-z0-9]{2,30}" hint="One word, 2 to 30 letters or digits." errors={fieldErrors(error, "reply_keyword")} />
+                <Field label="First line of the message (optional)" name="reply_opening" maxLength={200} placeholder="Thanks for asking! Here are the links from the post:" errors={fieldErrors(error, "reply_opening")} />
+              </div>
+            )}
           </Step>
           <Step number={4} title="Approval" as="fieldset">
             <Choice type="radio" name="mode" value="manual" checked={mode === "manual"} onChange={() => setMode("manual")} title="Ask me before every post" />

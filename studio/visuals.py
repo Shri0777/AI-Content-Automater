@@ -8,6 +8,7 @@ bytes are passed in, or b"").
 """
 
 from studio.files import read_artwork, save_poster, save_slide
+from studio.models import GUIDE_FORMATS
 from studio.palette import palette_for
 from studio.slide_parts import Deck
 from studio.slides import render_share_image, render_slides
@@ -26,8 +27,9 @@ def deck_for(post, version, artwork):
     kicker = ""
     if post.topic is not None:
         kicker = post.topic.name
-    if post.format == "guide":
-        kicker = f"{kicker} \u00b7 guide" if kicker else "Guide"
+    if post.format in GUIDE_FORMATS:
+        kind = post.format
+        kicker = f"{kicker} \u00b7 {kind}" if kicker else kind.capitalize()
     return Deck(
         headline=version.headline,
         subhead=version.subhead,
@@ -40,7 +42,7 @@ def deck_for(post, version, artwork):
         quote=version.quote or {},
         takeaway=version.takeaway,
         sheet=version.sheet or [],
-        post_format=post.format,
+        post_format="guide" if post.format in GUIDE_FORMATS else "news",
         guide_kind=version.guide_kind,
         items=version.items or [],
         table=version.table or {},

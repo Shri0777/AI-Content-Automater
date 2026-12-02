@@ -210,6 +210,10 @@ export default function PlanPage() {
               <dd className="text-ink">{plan.ai_label_enabled ? `“${plan.ai_label_text}”` : "Off"}</dd>
               <dt>No good news</dt>
               <dd className="text-ink">{plan.evergreen_fallback ? "Makes a lasting guide instead" : "Skips the post"}</dd>
+              <dt>Roundups</dt>
+              <dd className="text-ink">{plan.github_roundups ? "Open-source tools from GitHub, taking turns with guides" : "Off"}</dd>
+              <dt>Comment replies</dt>
+              <dd className="text-ink">{plan.comment_replies ? `Sends the links to anyone who comments “${plan.reply_keyword}”` : "Off"}</dd>
               <dt>Guide captions</dt>
               <dd className="text-ink">{plan.caption_keywords ? "End with a keyword list" : "No keyword list"}</dd>
               <dt>Cover</dt>

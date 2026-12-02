@@ -179,10 +179,10 @@ export default function PostPage() {
       <header className="mt-4 flex flex-col gap-5 border-b border-ink/12 pb-7">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={post.status} />
-          {post.format === "guide" && (
+          {post.format !== "news" && (
             <span className="inline-flex items-center gap-1.5 text-sm text-ink">
               <Icon name="layers" className="size-4 text-signal" />
-              {GUIDE_KIND_LABELS[version?.guide_kind || "sheet"]}
+              {post.format === "roundup" ? "Roundup of GitHub repositories" : GUIDE_KIND_LABELS[version?.guide_kind || "sheet"]}
             </span>
           )}
           {post.demo_mode && (
@@ -289,7 +289,7 @@ export default function PostPage() {
                   )}
                 </dl>
               )}
-              <p className="whitespace-pre-line text-lg text-ink">{version.caption}</p>
+              <p className="whitespace-pre-line text-lg text-ink [overflow-wrap:anywhere]">{version.caption}</p>
               {post.status === "awaiting_approval" && (
                 <Button variant="quiet" className="mt-3" onClick={() => setEditing(true)} icon="pen">
                   Edit the wording
@@ -312,7 +312,7 @@ export default function PostPage() {
           {post.status === "awaiting_approval" && !editing && <Decision post={post} onChange={setPost} />}
           <section aria-labelledby="check">
             <SectionHeading id="check" icon="review">The check</SectionHeading>
-            <div className="mt-5"><ReviewPanel review={version?.review ?? null} yourWords={version?.edited_by_user} guide={post.format === "guide"} /></div>
+            <div className="mt-5"><ReviewPanel review={version?.review ?? null} yourWords={version?.edited_by_user} guide={post.format !== "news"} /></div>
           </section>
           {post.publications.length > 0 && (
             <section aria-labelledby="where">

@@ -39,8 +39,13 @@ function GuideItems({ version, steps }: { version: PostVersion; steps: boolean }
           <p className="text-sm text-signal tabular-nums">{steps ? `Step ${index + 1}` : String(index + 1).padStart(2, "0")}</p>
           <p className="text-lg font-medium text-ink [overflow-wrap:anywhere]">{item.name}</p>
           <p className="text-sm">{item.detail}</p>
+          {item.link && (
+            <a href={item.link} target="_blank" rel="noreferrer" className="text-sm text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink [overflow-wrap:anywhere]">
+              {item.link.replace(/^https:\/\//, "")}
+            </a>
+          )}
           {item.chips.length > 0 && (
-            <ul aria-label="Proof from the article" className="mt-2 flex flex-wrap gap-2">
+            <ul aria-label="Proof from the source" className="mt-2 flex flex-wrap gap-2">
               {item.chips.map((chip) => (
                 <li key={chip.label + chip.value} className="border border-signal/60 px-2.5 py-0.5 text-sm">
                   {chip.label} <span className="font-medium text-ink">{chip.value}</span>

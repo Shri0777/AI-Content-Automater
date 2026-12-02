@@ -50,7 +50,7 @@ export function PostRow({ post, detailed = false, timeZone }: { post: Post; deta
         </span>
         <span className="min-w-0">
           <span className="text-ink">{post.topic_name ?? "Post"}</span>
-          {post.format === "guide" && <span className="text-signal"> · guide</span>}
+          {post.format !== "news" && <span className="text-signal"> · {post.format}</span>}
           <span className="text-body"> for {post.plan_name}</span>
           {detailed && post.status_reason && <span className="mt-1 block text-sm text-body">{post.status_reason}</span>}
         </span>

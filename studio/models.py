@@ -12,6 +12,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from studio.post_items import PostItem  # noqa: F401 - Django finds it here
 from studio.verdicts import total_score
 
 # The allowed changes between these are in studio/statuses.py.
@@ -37,7 +38,11 @@ STATUS_CHOICES = [
 FORMAT_CHOICES = [
     ("news", "News"),
     ("guide", "Guide"),
+    ("roundup", "Roundup"),
 ]
+# A roundup is a list guide gathered from several sources (GitHub
+# repositories) instead of one article; it is drawn and captioned as a guide.
+GUIDE_FORMATS = ["guide", "roundup"]
 
 # How a guide is laid out (post_creation.md, "Guides"): one item per slide,
 # dense numbered rows, numbered steps, or a comparison table.
